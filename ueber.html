@@ -145,14 +145,13 @@
           <h2 class="section-h2"><i class="fa-solid fa-server"></i> Status-Angaben &amp; Ausfallsicherheit</h2>
           <div class="text-prose">
             <p>
-              Um die Server der gemeinnützigen openSenseMap zu schonen und gleichzeitig Ausfallsicherheit zu garantieren, fragt diese Website die Werte in einem schonenden Intervall ab und nutzt clientseitiges Caching:
+              Um die Server der gemeinnützigen openSenseMap zu schonen und gleichzeitig Ausfallsicherheit zu garantieren, fragt diese Website die Werte in einem schonenden Intervall von 90 Sekunden ab:
             </p>
             <ul class="bullet-list">
               <li><strong>live:</strong> Die Messwerte wurden soeben frisch und direkt von der openSenseMap-Schnittstelle geladen.</li>
               <li><strong>live (after retry):</strong> Ein erster Ladeversuch scheiterte kurzzeitig, die sofortige Wiederholung war erfolgreich.</li>
-              <li><strong>cached:</strong> Die Werte stammen aus dem Zwischenspeicher im Browser und sind maximal 60 Sekunden alt.</li>
-              <li><strong>backup (lastgood):</strong> Die externe API ist vorübergehend nicht erreichbar oder liefert keine Daten. Es wird automatisch der letzte verifizierte Messwert angezeigt, sodass die Seite nie leer bleibt.</li>
-              <li><strong>empty (error):</strong> Ausnahmezustand: Weder Live- noch Cache-Daten konnten geladen werden.</li>
+              <li><strong>backup (letzter Stand):</strong> Die Schnittstelle antwortet kurzzeitig nicht. Es wird der zuletzt im Arbeitsspeicher gehaltene Messwert der aktuellen Browsersitzung angezeigt.</li>
+              <li><strong>offline:</strong> Die externe Schnittstelle ist nicht erreichbar und es liegen noch keine Messwerte vor.</li>
             </ul>
           </div>
         </section>
