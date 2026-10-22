@@ -551,33 +551,18 @@ body::after {
   font-size: 0.75rem;
 }
 
-/* Controls: Refresh Button & Countdown */
+/* Controls: Refresh Button & Merged Countdown */
 .station-hero-controls {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
   flex-shrink: 0;
-}
-
-.refresh-countdown {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  background: var(--countdown-bg);
-  padding: 0.35rem 0.65rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  white-space: nowrap;
 }
 
 .btn-action {
   background: var(--btn-action-bg);
   color: var(--accent-sky);
   border: 1px solid var(--btn-action-border);
-  padding: 0.4rem 0.85rem;
+  padding: 0.45rem 0.95rem;
   border-radius: var(--radius-sm);
   font-family: var(--font-sans);
   font-size: 0.82rem;
@@ -588,6 +573,19 @@ body::after {
   gap: 0.45rem;
   white-space: nowrap;
   transition: all var(--transition-fast);
+}
+
+.btn-action .btn-countdown {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  opacity: 0.9;
+  transition: color var(--transition-fast);
+}
+
+.btn-action:hover:not(:disabled) .btn-countdown {
+  color: inherit;
+  opacity: 1;
 }
 
 .btn-action:hover:not(:disabled) {
@@ -1437,7 +1435,7 @@ body::after {
 
   .station-hero-controls {
     width: 100%;
-    justify-content: space-between;
+    justify-content: flex-start;
   }
 
   .weather-metrics-grid {

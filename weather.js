@@ -562,9 +562,13 @@
     state.isFetching = true;
 
     const refreshBtn = document.getElementById('btn-refresh');
+    const refreshLabel = document.getElementById('btn-refresh-label');
+    const countdownWrap = document.getElementById('btn-refresh-countdown');
     if (refreshBtn) {
       refreshBtn.classList.add('loading');
       refreshBtn.disabled = true;
+      if (refreshLabel) refreshLabel.textContent = 'Aktualisiere...';
+      if (countdownWrap) countdownWrap.style.display = 'none';
     }
 
     try {
@@ -595,13 +599,19 @@
       console.error('Error during weather refresh:', e);
     } finally {
       state.isFetching = false;
-      state.countdownSec = (state.weatherStatus.includes('backup') || state.weatherStatus.includes('error'))
+      state.countdownSec = (state.weatherStatus.includes('backup') || state.weatherStatus.includes('offline') || state.weatherStatus.includes('error'))
         ? CONFIG.retryIntervalSec
         : CONFIG.refreshIntervalSec;
 
       if (refreshBtn) {
         refreshBtn.classList.remove('loading');
         refreshBtn.disabled = false;
+        if (refreshLabel) refreshLabel.textContent = 'Aktualisieren';
+        if (countdownWrap) countdownWrap.style.display = '';
+        const countdownEl = document.getElementById('val-countdown');
+        if (countdownEl) {
+          countdownEl.textContent = `${Math.max(0, state.countdownSec)}s`;
+        }
       }
     }
   }
@@ -611,7 +621,7 @@
     if (state.countdownTimerId) clearInterval(state.countdownTimerId);
 
     state.countdownTimerId = setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && !state.isFetching) {
         state.countdownSec--;
         const countdownEl = document.getElementById('val-countdown');
         if (countdownEl) {
