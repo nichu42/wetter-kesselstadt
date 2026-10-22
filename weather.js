@@ -441,14 +441,7 @@
       aqiBadge.className = `metric-badge ${aqi.cls}`;
     }
 
-    // 3. Classic Table Values
-    setTextById('tbl-temp', data?.temperature?.value !== undefined ? formatGermanNumber(data.temperature.value, 1) : '--');
-    setTextById('tbl-pressure', data?.pressure?.value !== undefined ? formatGermanNumber(data.pressure.value, 0) : '--');
-    setTextById('tbl-humidity', data?.humidity?.value !== undefined ? formatGermanNumber(data.humidity.value, 0) : '--');
-    setTextById('tbl-pm10', data?.pm10?.value !== undefined ? formatGermanNumber(data.pm10.value, 1) : '--');
-    setTextById('tbl-pm25', data?.pm25?.value !== undefined ? formatGermanNumber(data.pm25.value, 1) : '--');
-
-    // 4. Status Bar
+    // 3. Status Bar
     const statusPill = document.getElementById('weather-status-pill');
     if (statusPill) {
       statusPill.textContent = weatherStatus;
@@ -684,19 +677,6 @@
       refreshBtn.addEventListener('click', (e) => {
         e.preventDefault();
         refreshAll();
-      });
-    }
-
-    // Attach table view toggle if present
-    const toggleViewBtn = document.getElementById('btn-toggle-view');
-    const tableContainer = document.getElementById('classic-table-view');
-    if (toggleViewBtn && tableContainer) {
-      toggleViewBtn.addEventListener('click', () => {
-        const isHidden = tableContainer.style.display === 'none';
-        tableContainer.style.display = isHidden ? 'block' : 'none';
-        toggleViewBtn.innerHTML = isHidden
-          ? '<i class="fa-solid fa-table"></i> Tabellenansicht ausblenden'
-          : '<i class="fa-solid fa-table"></i> Klassische Tabellenansicht anzeigen';
       });
     }
 

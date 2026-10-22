@@ -1081,58 +1081,7 @@ body::after {
   text-decoration: underline;
 }
 
-/* ==========================================================================
-   Classic Table View
-   ========================================================================== */
-.classic-table-wrapper {
-  margin: 1.5rem 0;
-  overflow-x: auto;
-}
 
-.weather-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-
-.weather-table th, .weather-table td {
-  padding: 0.85rem 1rem;
-  text-align: left;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.weather-table tr:hover {
-  background: var(--bg-surface-hover);
-}
-
-.weather-table a {
-  color: var(--accent-sky);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.weather-table a:hover {
-  text-decoration: underline;
-}
-
-.weather-table td.text-right {
-  text-align: right;
-  font-family: var(--font-mono);
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.weather-table td.unit-col {
-  font-weight: 600;
-  color: var(--accent-sky);
-  width: 70px;
-}
-
-.weather-table td.subtext-col {
-  color: var(--text-dim);
-  font-size: 0.8rem;
-}
 
 /* ==========================================================================
    BoxViewer App & Info Grid
