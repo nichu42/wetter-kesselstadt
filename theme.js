@@ -2,6 +2,7 @@
  * Wetter Kesselstadt - Theme Switcher (Bright / Dark Mode)
  * Default follows browser/OS preference via matchMedia.
  * User toggle choice persists in localStorage.
+ * Fixed-size icon button prevents layout shifts between modes.
  */
 
 (function () {
@@ -36,13 +37,9 @@
     if (!btn) return;
 
     const isLight = theme === 'light';
-    btn.setAttribute('aria-label', isLight ? 'Dunkelmodus aktivieren' : 'Hellen Modus aktivieren');
-    btn.setAttribute('title', isLight ? 'Dunkelmodus aktivieren' : 'Hellen Modus aktivieren');
-
-    const labelText = btn.querySelector('.theme-toggle-text');
-    if (labelText) {
-      labelText.textContent = isLight ? 'Hell' : 'Dunkel';
-    }
+    const label = isLight ? 'Dunkelmodus aktivieren' : 'Hellen Modus aktivieren';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
   }
 
   function toggleTheme() {
@@ -64,12 +61,11 @@
       });
     }
 
-    // Listen for system appearance changes if user hasn't set an explicit preference
+    // Listen for system appearance changes if user has not set an explicit override
     try {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
       const handler = (e) => {
         const saved = localStorage.getItem(STORAGE_KEY);
-        // Only adapt automatically if user has not set an explicit override
         if (!saved) {
           applyTheme(e.matches ? 'dark' : 'light', false);
         }
