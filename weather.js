@@ -113,21 +113,34 @@
     }
   }
 
+  function isValidNum(n) {
+    return typeof n === 'number' && !isNaN(n) && isFinite(n);
+  }
+
   function getAirQualityCategory(pm25, pm10) {
-    // WHO Guidelines 2021: PM2.5 24h: 15 µg/m³, PM10 24h: 45 µg/m³
-    if (pm25 === null && pm10 === null) return { text: 'Keine Daten', cls: 'status-neutral' };
-    const p25 = pm25 ?? 0;
-    const p10 = pm10 ?? 0;
-    if (p25 <= 10 && p10 <= 20) {
-      return { text: 'Sehr gut (WHO-Ideal)', cls: 'status-good' };
+    const hasP25 = isValidNum(pm25);
+    const hasP10 = isValidNum(pm10);
+
+    // If neither sensor has reported a valid numeric value
+    if (!hasP25 && !hasP10) {
+      return { text: 'Keine Daten', cls: 'status-neutral' };
     }
-    if (p25 <= 15 && p10 <= 45) {
-      return { text: 'Gut (WHO-Richtwert)', cls: 'status-good' };
+
+    // WHO Guidelines 2021 & European AQI thresholds
+    // Using worst-case classification among available PM sensors:
+    const p25 = hasP25 ? pm25 : null;
+    const p10 = hasP10 ? pm10 : null;
+
+    if ((p25 !== null && p25 > 25) || (p10 !== null && p10 > 50)) {
+      return { text: 'Erhöht', cls: 'status-warning' };
     }
-    if (p25 <= 25 && p10 <= 50) {
+    if ((p25 !== null && p25 > 15) || (p10 !== null && p10 > 45)) {
       return { text: 'Mäßig (EU-Grenzbereich)', cls: 'status-moderate' };
     }
-    return { text: 'Erhöht', cls: 'status-warning' };
+    if ((p25 !== null && p25 > 10) || (p10 !== null && p10 > 20)) {
+      return { text: 'Gut (WHO-Richtwert)', cls: 'status-good' };
+    }
+    return { text: 'Sehr gut (WHO-Ideal)', cls: 'status-good' };
   }
 
   // --- OpenSenseMap Parsing ---
