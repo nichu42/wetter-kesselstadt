@@ -266,7 +266,7 @@
         };
         return {
           parsed,
-          fetchedAt: Date.now(),
+          fetchedAt: data.updated_at ? new Date(data.updated_at).getTime() : null,
           status: 'backup (lastgood)'
         };
       }
@@ -626,11 +626,13 @@
         fetchDwdWarnings()
       ]);
 
-      state.lastFetchTime = new Date();
-
       if (weatherRes.status === 'fulfilled' && weatherRes.value) {
         state.weatherData = weatherRes.value;
         state.weatherStatus = weatherRes.value.status;
+        // Update lastFetchTime to when the data was actually retrieved from upstream
+        if (weatherRes.value.fetchedAt) {
+          state.lastFetchTime = new Date(weatherRes.value.fetchedAt);
+        }
       }
 
       if (dwdRes.status === 'fulfilled' && dwdRes.value) {
