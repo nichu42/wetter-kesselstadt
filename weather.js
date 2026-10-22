@@ -16,7 +16,7 @@
     dwdKreisUrl: "https://maps.dwd.de/geoserver/dwd/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Landkreise&outputFormat=application/json&CQL_FILTER=GC_WARNCELLID%3D'106435000'",
     dwdWarnkarteUrl: 'https://www.dwd.de/DE/wetter/warnungen_gemeinden/warnWetter_node.html?ort=Hanau',
     refreshIntervalSec: 90,
-    retryIntervalSec: 25,
+    retryIntervalSec: 10,
     fetchTimeoutMs: 6000
   };
 
