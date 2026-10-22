@@ -77,26 +77,50 @@
         </div>
       </div>
 
-      <!-- Station Hero Strip -->
-      <section class="glass-panel station-hero">
-        <div class="station-hero-left">
-          <h1>Aktuelle Messwerte & Wetterdaten</h1>
-          <div class="station-meta-tags">
-            <span class="meta-tag"><i class="fa-solid fa-location-dot"></i> Alt-Kesselstadt (~370 m zum Main)</span>
-            <span class="meta-tag"><i class="fa-solid fa-microchip"></i> Bosch BME680 & Nova SDS011</span>
-            <span class="meta-tag"><i class="fa-solid fa-tower-broadcast"></i> openSenseMap Live-Feed</span>
+      <!-- Station Hero Strip with integrated Datenstatus -->
+      <section class="glass-panel station-hero" aria-label="Aktuelle Messwerte und Datenstatus">
+        <div class="station-hero-top">
+          <div class="station-hero-left">
+            <h1>Aktuelle Messwerte &amp; Wetterdaten</h1>
+            <div class="station-meta-tags">
+              <span class="meta-tag"><i class="fa-solid fa-location-dot"></i> Alt-Kesselstadt (~370 m zum Main)</span>
+              <span class="meta-tag"><i class="fa-solid fa-microchip"></i> Bosch BME680 &amp; Nova SDS011</span>
+              <span class="meta-tag"><a href="https://opensensemap.org/explore/62f77dc305b75c001bb659fc" target="_blank" rel="noopener" class="meta-tag-link"><i class="fa-solid fa-tower-broadcast"></i> openSenseMap <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.7em;"></i></a></span>
+            </div>
+          </div>
+
+          <div class="station-hero-controls">
+            <div class="refresh-countdown" title="Nächste automatische Aktualisierung">
+              <i class="fa-regular fa-clock"></i>
+              <span>Update in: <strong id="val-countdown">60s</strong></span>
+            </div>
+            <button id="btn-refresh" class="btn-action" type="button" title="Messwerte jetzt neu abfragen">
+              <i class="fa-solid fa-rotate"></i>
+              <span>Aktualisieren</span>
+            </button>
           </div>
         </div>
 
-        <div class="station-hero-controls">
-          <div class="refresh-countdown" title="Nächste automatische Aktualisierung">
-            <i class="fa-regular fa-clock"></i>
-            <span>Update in: <strong id="val-countdown">60s</strong></span>
+        <div class="station-status-strip">
+          <div class="status-indicator-group">
+            <span class="status-label">Datenstatus:</span>
+            <span id="weather-status-pill" class="status-pill status-neutral">Lade Daten...</span>
           </div>
-          <button id="btn-refresh" class="btn-action" type="button" title="Messwerte jetzt neu abfragen">
-            <i class="fa-solid fa-rotate"></i>
-            <span>Aktualisieren</span>
-          </button>
+
+          <div class="status-timestamps">
+            <div class="timestamp-item" title="Zeitpunkt der Sensormessung an der Station">
+              <span class="label">Messstand:</span>
+              <strong id="val-sensor-time">--:--:--</strong>
+            </div>
+            <div class="timestamp-item" title="Zeitpunkt des letzten erfolgreichen Abrufs">
+              <span class="label">Letzter Abruf:</span>
+              <strong id="val-fetch-time">--:--:--</strong>
+            </div>
+            <div class="timestamp-item" title="Zeitpunkt der Seitenaktualisierung">
+              <span class="label">Aktualisiert:</span>
+              <strong id="val-page-updated">--</strong>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -237,32 +261,6 @@
             <span id="aqi-badge" class="metric-badge status-neutral">Berechnung...</span>
           </div>
         </article>
-      </section>
-
-      <!-- Status & Diagnostic Strip -->
-      <section class="glass-panel status-bar-panel" aria-label="Status und Datenherkunft">
-        <div class="status-bar-grid">
-          <div class="status-indicator-group">
-            <span class="status-label">Datenstatus:</span>
-            <span id="weather-status-pill" class="status-pill status-neutral">Lade Daten...</span>
-          </div>
-
-          <div class="status-timestamps">
-            <div class="timestamp-item" title="Zeitpunkt der Sensormessung an der Station">
-              <span class="label">Messstand:</span>
-              <strong id="val-sensor-time">--:--:--</strong>
-            </div>
-            <div class="timestamp-item" title="Zeitpunkt des letzten erfolgreichen Abrufs">
-              <span class="label">Letzter Abruf:</span>
-              <strong id="val-fetch-time">--:--:--</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="page-updated-info">
-          <span>Seite aktualisiert: <strong id="val-page-updated">--</strong></span>
-          <span>Station ID: <a href="https://opensensemap.org/explore/62f77dc305b75c001bb659fc" target="_blank" rel="noopener" style="color: var(--accent-sky); text-decoration: none;">62f77dc305b75c001bb659fc <i class="fa-solid fa-arrow-up-right-from-square"></i></a></span>
-        </div>
       </section>
 
       <!-- DWD Official Warnings Module -->

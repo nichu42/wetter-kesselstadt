@@ -500,13 +500,20 @@ body::after {
    ========================================================================== */
 .station-hero {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.9rem 1.25rem;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
   margin-bottom: 1.5rem;
   background: var(--station-hero-bg);
   border-left: 4px solid var(--accent-sky);
+}
+
+.station-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
 }
 
 .station-hero-left {
@@ -789,18 +796,20 @@ body::after {
 /* ==========================================================================
    Status & Diagnostic Bar
    ========================================================================== */
-.status-bar-panel {
-  padding: 1rem 1.5rem;
-  margin-bottom: 2rem;
-  font-size: 0.85rem;
-}
-
+.station-status-strip,
 .status-bar-grid {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0.75rem 1.25rem;
+}
+
+.station-status-strip {
+  width: 100%;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.82rem;
 }
 
 .status-indicator-group {
@@ -1421,7 +1430,7 @@ body::after {
     font-size: 0.85rem;
   }
 
-  .station-hero {
+  .station-hero-top {
     flex-direction: column;
     align-items: flex-start;
   }
@@ -1445,9 +1454,11 @@ body::after {
     align-items: flex-start;
   }
 
+  .station-status-strip,
   .status-bar-grid {
     flex-direction: column;
     align-items: flex-start;
+    gap: 0.6rem;
   }
 
   .footer-inner {
