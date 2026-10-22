@@ -17,6 +17,7 @@
     dwdWarnkarteUrl: 'https://www.dwd.de/DE/wetter/warnungen_gemeinden/warnWetter_node.html?ort=Hanau',
     refreshIntervalSec: 90,
     retryIntervalSec: 10,
+    dwdMinIntervalSec: 90,
     fetchTimeoutMs: 6000
   };
 
@@ -25,6 +26,7 @@
     weatherStatus: 'initial',
     dwdStatus: 'initial',
     lastFetchTime: null,
+    lastDwdFetchTime: null,
     weatherData: null,
     dwdWarnings: [],
     dwdTimestamp: null,
@@ -227,7 +229,21 @@
   }
 
   // --- Fetch DWD Warnings ---
-  async function fetchDwdWarnings() {
+  async function fetchDwdWarnings(force = false) {
+    const now = Date.now();
+
+    // Rate-limiting: DWD warnings change slowly. During short error retries,
+    // do not hammer the DWD Geoserver if we already have valid data from within the last 90 seconds.
+    if (!force && state.lastDwdFetchTime && (now - state.lastDwdFetchTime < CONFIG.dwdMinIntervalSec * 1000)) {
+      const activeWarnings = (state.dwdWarnings || []).filter(w => !w.end || new Date(w.end).getTime() > now);
+      return {
+        warnings: activeWarnings,
+        apiTimestamp: state.dwdTimestamp,
+        fetchedAt: state.lastDwdFetchTime,
+        status: activeWarnings.length === 0 && state.dwdStatus.startsWith('live') ? 'live (no warnings)' : state.dwdStatus
+      };
+    }
+
     let features = [];
     let apiSuccess = false;
     let apiTimestamp = '';
@@ -260,11 +276,12 @@
     } catch (e) {}
 
     if (apiSuccess) {
+      state.lastDwdFetchTime = Date.now();
       const warnings = processDwdFeatures(features);
       return {
         warnings,
         apiTimestamp: apiTimestamp || new Date().toISOString(),
-        fetchedAt: Date.now(),
+        fetchedAt: state.lastDwdFetchTime,
         status: warnings.length === 0 ? 'live (no warnings)' : 'live'
       };
     }
@@ -557,7 +574,7 @@
   }
 
   // --- Main Refresh Cycle ---
-  async function refreshAll() {
+  async function refreshAll(forceManual = false) {
     if (state.isFetching) return;
     state.isFetching = true;
 
@@ -572,10 +589,10 @@
     }
 
     try {
-      // Parallel fetch for weather and DWD warnings
+      // Parallel fetch for weather and DWD warnings (DWD respects dwdMinInterval unless forceManual)
       const [weatherRes, dwdRes] = await Promise.allSettled([
         fetchWeatherData(),
-        fetchDwdWarnings()
+        fetchDwdWarnings(forceManual)
       ]);
 
       if (weatherRes.status === 'fulfilled' && weatherRes.value) {
@@ -655,7 +672,7 @@
     if (refreshBtn) {
       refreshBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        refreshAll();
+        refreshAll(true);
       });
     }
 
