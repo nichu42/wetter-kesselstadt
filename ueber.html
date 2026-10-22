@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Über die Wetterstation - Wetter Kesselstadt</title>
+  <meta name="description" content="Informationen zur privaten Wetterstation in Hanau-Kesselstadt: Hardware, Sensoren (BME680, SDS011), Kalibrierung, openSenseMap Anbindung und Bürgerwissenschaft.">
+  <link rel="canonical" href="https://wetter-kesselstadt.de/ueber/">
+
+  <meta property="og:title" content="Über die Wetterstation - Wetter Kesselstadt">
+  <meta property="og:description" content="Details zur Hardware, Standort, Sensoren und offenen Umweltdaten der Wetterstation Hanau-Kesselstadt.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://wetter-kesselstadt.de/ueber/">
+  <meta property="og:image" content="https://wetter-kesselstadt.de/images/station.jpg">
+
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/images/weather-icon.png">
+  <link rel="stylesheet" href="/fontawesome/all.min.css">
+  <link rel="stylesheet" href="/style.css?v=2.0">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="glass-panel header-top">
+        <a href="/" class="brand-wrapper" aria-label="Wetter Kesselstadt Startseite">
+          <div class="brand-icon-wrapper">
+            <img src="/images/weather-icon.png" alt="Wetter-Symbol" width="32" height="32">
+          </div>
+          <div>
+            <div class="brand-title">Wetter <span>Kesselstadt</span></div>
+            <div class="brand-subtitle">
+              <span>Hanau am Main</span>
+              <span class="badge-dot"></span>
+              <span>106 m NHN</span>
+              <span class="badge-dot"></span>
+              <span>senseBox</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Main Navigation -->
+        <nav class="main-nav" aria-label="Hauptnavigation">
+          <a href="/" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Aktuell</a>
+          <a href="/ueber/" class="nav-link active" aria-current="page"><i class="fa-solid fa-circle-info"></i> Über die Station</a>
+          <a href="/links/" class="nav-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> Links</a>
+          <a href="/impressum/" class="nav-link"><i class="fa-solid fa-scale-balanced"></i> Impressum</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+      <article class="glass-panel page-article">
+        <h1 class="page-title">Über die Wetterstation &amp; Datenquellen</h1>
+        <p class="page-intro">
+          Die Wetterstation Hanau-Kesselstadt ist ein privates Citizen-Science-Projekt für freie Umweltdaten. Sie liefert rund um die Uhr präzise lokale Wetter- und Luftqualitätsmesswerte für Hanau und stellt diese der Allgemeinheit sowie der Forschung uneingeschränkt zur Verfügung.
+        </p>
+
+        <!-- Section: Standort -->
+        <section class="content-section">
+          <h2 class="section-h2"><i class="fa-solid fa-location-dot"></i> Standort &amp; Geodaten</h2>
+          <div class="text-prose">
+            <ul class="bullet-list">
+              <li><strong>Stadt &amp; Ortsteil:</strong> Stadt <a href="https://de.wikipedia.org/wiki/Hanau" target="_blank" rel="noopener">Hanau</a>, Ortsteil (Alt-) <a href="https://de.wikipedia.org/wiki/Hanau-Kesselstadt" target="_blank" rel="noopener">Kesselstadt</a></li>
+              <li><strong>Gewässernähe:</strong> ca. 370 Meter Entfernung zum <a href="https://de.wikipedia.org/wiki/Main" target="_blank" rel="noopener">Main</a></li>
+              <li><strong>Verkehrsabstand:</strong> ca. 9,50 Meter Entfernung zur Straße</li>
+              <li><strong>Geländehöhe:</strong> ca. 106 m ü. NHN</li>
+              <li><strong>Montage:</strong> Im Vollschatten auf ca. 2 Meter Höhe über Grund in einem aktiv belüfteten Schutzgehäuse</li>
+            </ul>
+          </div>
+
+          <figure class="station-photo-wrapper">
+            <img src="/images/station.jpg" alt="Wetterstation Kesselstadt Außenmontage" width="600" height="450" loading="lazy">
+            <figcaption class="photo-caption">
+              Die Wetterstation Kesselstadt im aktiv belüfteten Holzgehäuse (Vollschattenmontage).
+            </figcaption>
+          </figure>
+        </section>
+
+        <!-- Section: Technik & Hardware -->
+        <section class="content-section">
+          <h2 class="section-h2"><i class="fa-solid fa-microchip"></i> Hardware &amp; Sensoren</h2>
+          <div class="text-prose">
+            <p>
+              Die Wetterstation basiert auf der <strong><a href="https://sensebox.de/" target="_blank" rel="noopener">senseBox</a></strong> – einem offenen Do-It-Yourself-Messsystem für Umwelt- und Klimadaten, entwickelt vom <em>Institut für Geoinformatik der Universität Münster</em>.
+            </p>
+            <p>
+              Die Station entstand während der Pandemie 2022 als technisches Bastelprojekt. Die Programmierung erfolgte in C++ und mit der grafischen Blockly-Entwicklungsumgebung, speziell abgestimmt auf Umweltmessungen.
+            </p>
+
+            <h3 class="section-h3">Verbaute Komponenten</h3>
+            <ul class="bullet-list">
+              <li><strong>Mikrocontroller:</strong> senseBox MCU mit energieeffizientem 32-Bit ARM Cortex M0+ Prozessor und integriertem WLAN-Modul.</li>
+              <li><strong>Umweltsensor Bosch BME680:</strong> Hochpräzise Erfassung von Lufttemperatur (°C), relativer Luftfeuchtigkeit (% RH) und atmosphärischem Luftdruck (hPa).</li>
+              <li><strong>Feinstaubsensor Nova Fitness SDS011:</strong> Optische Lasermessung von feinen Schwebepartikeln in zwei Fraktionen: PM<sub>10</sub> (&lt; 10 µm) und lungengängiges PM<sub>2.5</sub> (&lt; 2,5 µm) in µg/m³.</li>
+              <li><strong>Gehäuse &amp; Belüftung:</strong> Maßgefertigtes Holzgehäuse mit aktiver kontinuierlicher Lüftung zur Vermeidung von Hitzestaus und Verfälschungen.</li>
+              <li><strong>Lokales Display:</strong> Monochromes OLED-Display an der Station, welches alle 5 Sekunden rollierend aktuelle Messwerte visualisiert.</li>
+            </ul>
+
+            <h3 class="section-h3">Kalibrierung &amp; Aufbereitung</h3>
+            <p>
+              Alle Sensoren wurden vor Inbetriebnahme sorgfältig kalibriert: Systematische Eigenwärme-Einflüsse der Elektronik werden kompensiert, und der Roh-Luftdruck wird von Pascal in die meteorologisch standardisierte Einheit Hektopascal (hPa) umgerechnet.
+            </p>
+          </div>
+        </section>
+
+        <!-- Section: Datenübertragung & openSenseMap -->
+        <section class="content-section">
+          <h2 class="section-h2"><i class="fa-solid fa-tower-broadcast"></i> Datenübertragung &amp; openSenseMap</h2>
+          <div class="text-prose">
+            <p>
+              Alle 10 Sekunden überträgt die Wetterstation die ermittelten Messwerte verschlüsselt über das lokale WLAN an die <strong><a href="https://opensensemap.org/" target="_blank" rel="noopener">openSenseMap</a></strong> – eine gemeinnützige, frei zugängliche Plattform für globale Umweltdaten.
+            </p>
+            <p>
+              Analog zu Wikipedia für freies Wissen fungiert openSenseMap als offene Plattform für Bürgerwissenschaftler*innen (Citizen Scientists), Schulen und wissenschaftliche Forschungsinstitute weltweit.
+            </p>
+          </div>
+        </section>
+
+        <!-- Section: Status-Angaben -->
+        <section class="content-section">
+          <h2 class="section-h2"><i class="fa-solid fa-server"></i> Status-Angaben &amp; Ausfallsicherheit</h2>
+          <div class="text-prose">
+            <p>
+              Um die Server der gemeinnützigen openSenseMap zu schonen und gleichzeitig Ausfallsicherheit zu garantieren, fragt diese Website die Werte in einem schonenden Intervall ab und nutzt clientseitiges Caching:
+            </p>
+            <ul class="bullet-list">
+              <li><strong>live:</strong> Die Messwerte wurden soeben frisch und direkt von der openSenseMap-Schnittstelle geladen.</li>
+              <li><strong>live (after retry):</strong> Ein erster Ladeversuch scheiterte kurzzeitig, die sofortige Wiederholung war erfolgreich.</li>
+              <li><strong>cached:</strong> Die Werte stammen aus dem Zwischenspeicher im Browser und sind maximal 60 Sekunden alt.</li>
+              <li><strong>backup (lastgood):</strong> Die externe API ist vorübergehend nicht erreichbar oder liefert keine Daten. Es wird automatisch der letzte verifizierte Messwert angezeigt, sodass die Seite nie leer bleibt.</li>
+              <li><strong>empty (error):</strong> Ausnahmezustand: Weder Live- noch Cache-Daten konnten geladen werden.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Section: DWD Warnungen -->
+        <section class="content-section">
+          <h2 class="section-h2"><i class="fa-solid fa-shield-halved"></i> Wetterwarnungen vom Deutschen Wetterdienst</h2>
+          <div class="text-prose">
+            <p>
+              Die Warnmeldungen stammen direkt von den offenen Geodiensten des <strong><a href="https://www.dwd.de/" target="_blank" rel="noopener">Deutschen Wetterdienstes (DWD)</a></strong> über das Web Feature Service (WFS) Protokoll.
+            </p>
+            <p>
+              Abgefragt werden gezielt die Warngebiete für die <strong>Stadt Hanau</strong> (Gemeindewarnzelle <code>806435014</code>) sowie den übergeordneten <strong>Main-Kinzig-Kreis</strong> (Kreiswarnzelle <code>106435000</code>). Dadurch werden sowohl lokale Unwetter (z.B. Starkregen, Gewitter) als auch großräumige Wetterlagen (Sturm, Hitze, Frost) präzise und amtlich erfasst.
+            </p>
+          </div>
+        </section>
+
+        <!-- Section: Finanzierung & Unterstützung -->
+        <section class="content-section">
+          <h2 class="section-h2"><i class="fa-solid fa-heart"></i> Projektunterstützung</h2>
+          <div class="text-prose">
+            <p>
+              Betrieb, Wartung, Strom und Infrastruktur für dieses private Projekt erfolgen ehrenamtlich und auf eigene Kosten. Wenn Sie die Station regelmäßig nutzen und unterstützen möchten:
+            </p>
+            <p>
+              <strong>openSenseMap gemeinnützig unterstützen:</strong><br>
+              Spenden an den Trägerverein zur Förderung freier Umweltdaten auf <a href="https://www.betterplace.org/de/projects/89947-opensensemap-org-die-freie-karte-fuer-umweltdaten" target="_blank" rel="noopener">betterplace.org</a> (Spendenbescheinigung möglich).
+            </p>
+            <p>
+              <strong>Die private Kesselstädter Infrastruktur unterstützen:</strong>
+            </p>
+            <div class="support-buttons-grid">
+              <a href="https://liberapay.com/nichu42/donate" target="_blank" rel="noopener" class="btn-action">
+                <i class="fa-solid fa-hand-holding-dollar"></i> Liberapay Spende
+              </a>
+              <a href="https://ko-fi.com/nichu42" target="_blank" rel="noopener" class="btn-action">
+                <i class="fa-solid fa-mug-hot"></i> Ko-fi Kaffee spendieren
+              </a>
+              <a href="https://42bit.io" target="_blank" rel="noopener" class="btn-secondary">
+                <i class="fa-solid fa-network-wired"></i> Infrastruktur 42bit.io
+              </a>
+              <a href="https://nichu42.de" target="_blank" rel="noopener" class="btn-secondary">
+                <i class="fa-solid fa-user"></i> Über den Betreiber (nichu42.de)
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section: Rechtlicher Hinweis -->
+        <section class="content-section">
+          <h2 class="section-h2"><i class="fa-solid fa-scale-balanced"></i> Rechtlicher Hinweis &amp; Haftungsausschluss</h2>
+          <div class="text-prose">
+            <p>
+              Alle Messwerte und Angaben auf dieser Website werden nach bestem Wissen und Gewissen bereitgestellt. Es wird jedoch ausdrücklich <strong>keine Gewähr für die Richtigkeit, Vollständigkeit oder Aktualität</strong> der Daten übernommen.
+            </p>
+            <p>
+              Technische Ausfälle, Funkschatten, Sensoralterung oder Ausfälle von Upstream-Diensten können zu zeitweiser Nichtverfügbarkeit oder Abweichungen führen. Für sicherheitsrelevante Entscheidungen konsultieren Sie bitte ausschließlich amtliche Wetterberichte des Deutschen Wetterdienstes (DWD).
+            </p>
+          </div>
+        </section>
+      </article>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-copy">
+          <span>&copy; Wetterstation Hanau-Kesselstadt.</span>
+          <span>Alle Angaben ohne Gewähr.</span>
+        </div>
+        <nav class="footer-nav" aria-label="Fussbereich-Navigation">
+          <a href="/">Aktuell</a>
+          <a href="/ueber/" class="active">Über die Station</a>
+          <a href="/links/">Links</a>
+          <a href="/impressum/">Impressum &amp; Datenschutz</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

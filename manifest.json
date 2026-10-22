@@ -1,0 +1,16 @@
+{
+  "name": "Wetter Kesselstadt",
+  "short_name": "KesselWetter",
+  "description": "Private Wetterstation in Hanau-Kesselstadt mit Live-Messwerten und DWD-Warnungen",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080c14",
+  "theme_color": "#080c14",
+  "icons": [
+    {
+      "src": "images/weather-icon.png",
+      "sizes": "300x300",
+      "type": "image/png"
+    }
+  ]
+}

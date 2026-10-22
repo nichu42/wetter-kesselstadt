@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wetter Kesselstadt - Private Wetterstation in Hanau Kesselstadt</title>
+  <meta name="description" content="Private Wetterstation in Hanau-Kesselstadt. Live-Messwerte für Temperatur, Luftdruck, Luftfeuchtigkeit und Feinstaub (PM10/PM2.5) sowie offizielle DWD-Wetterwarnungen.">
+  <link rel="canonical" href="https://wetter-kesselstadt.de/">
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:title" content="Wetter Kesselstadt - Wetterstation Hanau Kesselstadt">
+  <meta property="og:description" content="Echtzeit-Wetterdaten aus Hanau-Kesselstadt: Temperatur, Luftdruck, Feuchtigkeit, Feinstaub (PM2.5 & PM10) und amtliche DWD-Warnungen.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://wetter-kesselstadt.de/">
+  <meta property="og:image" content="https://wetter-kesselstadt.de/images/header.jpg">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:site_name" content="Wetter Kesselstadt">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://wetter-kesselstadt.de/images/header.jpg">
+
+  <!-- Icons & Stylesheets -->
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="images/weather-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="fontawesome/all.min.css">
+  <link rel="stylesheet" href="style.css?v=2.0">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="glass-panel header-top">
+        <a href="/" class="brand-wrapper" aria-label="Wetter Kesselstadt Startseite">
+          <div class="brand-icon-wrapper">
+            <img src="images/weather-icon.png" alt="Wetter-Symbol" width="32" height="32">
+          </div>
+          <div>
+            <div class="brand-title">Wetter <span>Kesselstadt</span></div>
+            <div class="brand-subtitle">
+              <span>Hanau am Main</span>
+              <span class="badge-dot"></span>
+              <span>106 m NHN</span>
+              <span class="badge-dot"></span>
+              <span>senseBox</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Main Navigation -->
+        <nav class="main-nav" aria-label="Hauptnavigation">
+          <a href="/" class="nav-link active" aria-current="page"><i class="fa-solid fa-gauge-high"></i> Aktuell</a>
+          <a href="/ueber/" class="nav-link"><i class="fa-solid fa-circle-info"></i> Über die Station</a>
+          <a href="/links/" class="nav-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> Links</a>
+          <a href="/impressum/" class="nav-link"><i class="fa-solid fa-scale-balanced"></i> Impressum</a>
+        </nav>
+      </div>
+
+      <!-- Station Hero Strip -->
+      <section class="glass-panel station-hero">
+        <div class="station-hero-left">
+          <h1>Aktuelle Messwerte & Wetterdaten</h1>
+          <div class="station-meta-tags">
+            <span class="meta-tag"><i class="fa-solid fa-location-dot"></i> Alt-Kesselstadt (~370 m zum Main)</span>
+            <span class="meta-tag"><i class="fa-solid fa-microchip"></i> Bosch BME680 & Nova SDS011</span>
+            <span class="meta-tag"><i class="fa-solid fa-tower-broadcast"></i> openSenseMap Live-Feed</span>
+          </div>
+        </div>
+
+        <div class="station-hero-controls">
+          <div class="refresh-countdown" title="Nächste automatische Aktualisierung">
+            <i class="fa-regular fa-clock"></i>
+            <span>Update in: <strong id="val-countdown">60s</strong></span>
+          </div>
+          <button id="btn-refresh" class="btn-action" type="button" title="Messwerte jetzt neu abfragen">
+            <i class="fa-solid fa-rotate"></i>
+            <span>Aktualisieren</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Upstream Notice Banner (Displayed when openSenseMap API is offline/unreachable) -->
+      <div id="upstream-notice" class="notice-banner" style="display: none;" role="alert">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <div class="notice-text">
+          Die OpenSenseMap-Schnittstelle ist derzeit vorübergehend nicht erreichbar. Die Seite zeigt automatisch den letzten gesicherten Datenstand (Backup) an.
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main>
+      <!-- Weather Metrics Dashboard -->
+      <section id="weather-dashboard" class="weather-metrics-grid" aria-label="Wetter-Messwerte">
+        <!-- Metric 1: Lufttemperatur -->
+        <article class="glass-panel metric-card metric-card-temp" id="metric-temp">
+          <div class="metric-card-header">
+            <div class="metric-label-group">
+              <a href="https://de.wikipedia.org/wiki/Lufttemperatur" target="_blank" rel="noopener noreferrer" class="metric-title" title="Wikipedia-Artikel zur Lufttemperatur">
+                Lufttemperatur <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+              <span class="metric-subtitle">Atmospheric Temperature</span>
+            </div>
+            <div class="metric-icon-wrap" aria-hidden="true">
+              <i class="fa-solid fa-temperature-half"></i>
+            </div>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-row">
+              <span class="metric-number">--</span>
+              <span class="metric-unit">°C</span>
+            </div>
+          </div>
+          <div class="metric-footer">
+            <span>BME680 Sensor</span>
+            <span class="metric-badge status-neutral">1 Nachkommastelle</span>
+          </div>
+        </article>
+
+        <!-- Metric 2: Luftdruck -->
+        <article class="glass-panel metric-card metric-card-pressure" id="metric-pressure">
+          <div class="metric-card-header">
+            <div class="metric-label-group">
+              <a href="https://de.wikipedia.org/wiki/Luftdruck" target="_blank" rel="noopener noreferrer" class="metric-title" title="Wikipedia-Artikel zum Luftdruck">
+                Luftdruck <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+              <span class="metric-subtitle">Atmospheric Pressure</span>
+            </div>
+            <div class="metric-icon-wrap" aria-hidden="true">
+              <i class="fa-solid fa-gauge"></i>
+            </div>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-row">
+              <span class="metric-number">--</span>
+              <span class="metric-unit">hPa</span>
+            </div>
+          </div>
+          <div class="metric-footer">
+            <span>Auf Stationshöhe (106 m)</span>
+            <span class="metric-badge status-neutral">Absolutdruck</span>
+          </div>
+        </article>
+
+        <!-- Metric 3: Luftfeuchtigkeit -->
+        <article class="glass-panel metric-card metric-card-humidity" id="metric-humidity">
+          <div class="metric-card-header">
+            <div class="metric-label-group">
+              <a href="https://de.wikipedia.org/wiki/Luftfeuchtigkeit#Relative_Luftfeuchtigkeit" target="_blank" rel="noopener noreferrer" class="metric-title" title="Wikipedia-Artikel zur relativen Luftfeuchtigkeit">
+                Luftfeuchtigkeit <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+              <span class="metric-subtitle">Relative Humidity (RH)</span>
+            </div>
+            <div class="metric-icon-wrap" aria-hidden="true">
+              <i class="fa-solid fa-droplet"></i>
+            </div>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-row">
+              <span class="metric-number">--</span>
+              <span class="metric-unit">%</span>
+            </div>
+          </div>
+          <div class="metric-footer">
+            <span>Relative Feuchte</span>
+            <span class="metric-badge status-neutral">Außenluft</span>
+          </div>
+        </article>
+
+        <!-- Metric 4: Feinstaub PM10 -->
+        <article class="glass-panel metric-card metric-card-pm10" id="metric-pm10">
+          <div class="metric-card-header">
+            <div class="metric-label-group">
+              <a href="https://de.wikipedia.org/wiki/Feinstaub" target="_blank" rel="noopener noreferrer" class="metric-title" title="Wikipedia-Artikel zu Feinstaub">
+                Feinstaub PM<sub>10</sub> <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+              <span class="metric-subtitle">Particulate Matter 10</span>
+            </div>
+            <div class="metric-icon-wrap" aria-hidden="true">
+              <i class="fa-solid fa-smog"></i>
+            </div>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-row">
+              <span class="metric-number">--</span>
+              <span class="metric-unit">µg/m³</span>
+            </div>
+          </div>
+          <div class="metric-footer">
+            <span>SDS011 Lasersensor</span>
+            <span class="metric-badge status-neutral">&lt; 10 µm Partikel</span>
+          </div>
+        </article>
+
+        <!-- Metric 5: Feinstaub PM2.5 -->
+        <article class="glass-panel metric-card metric-card-pm25" id="metric-pm25">
+          <div class="metric-card-header">
+            <div class="metric-label-group">
+              <a href="https://de.wikipedia.org/wiki/Feinstaub" target="_blank" rel="noopener noreferrer" class="metric-title" title="Wikipedia-Artikel zu Feinstaub PM2.5">
+                Feinstaub PM<sub>2.5</sub> <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+              <span class="metric-subtitle">Lungengängige Partikel</span>
+            </div>
+            <div class="metric-icon-wrap" aria-hidden="true">
+              <i class="fa-solid fa-wind"></i>
+            </div>
+          </div>
+          <div class="metric-body">
+            <div class="metric-value-row">
+              <span class="metric-number">--</span>
+              <span class="metric-unit">µg/m³</span>
+            </div>
+          </div>
+          <div class="metric-footer">
+            <span>Luftqualität:</span>
+            <span id="aqi-badge" class="metric-badge status-neutral">Berechnung...</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Status & Diagnostic Strip -->
+      <section class="glass-panel status-bar-panel" aria-label="Status und Datenherkunft">
+        <div class="status-bar-grid">
+          <div class="status-indicator-group">
+            <span class="status-label">Datenstatus:</span>
+            <span id="weather-status-pill" class="status-pill status-neutral">Lade Daten...</span>
+          </div>
+
+          <div class="status-timestamps">
+            <div class="timestamp-item" title="Zeitpunkt der Sensormessung an der Station">
+              <span class="label">Messstand:</span>
+              <strong id="val-sensor-time">--:--:--</strong>
+            </div>
+            <div class="timestamp-item" title="Zeitpunkt des letzten erfolgreichen Abrufs">
+              <span class="label">Letzter Abruf:</span>
+              <strong id="val-fetch-time">--:--:--</strong>
+            </div>
+          </div>
+
+          <button id="btn-toggle-view" class="btn-secondary" type="button">
+            <i class="fa-solid fa-table"></i>
+            <span>Klassische Tabellenansicht anzeigen</span>
+          </button>
+        </div>
+
+        <div class="page-updated-info">
+          <span>Seite aktualisiert: <strong id="val-page-updated">--</strong></span>
+          <span>Station ID: <a href="https://opensensemap.org/explore/62f77dc305b75c001bb659fc" target="_blank" rel="noopener" style="color: var(--accent-sky); text-decoration: none;">62f77dc305b75c001bb659fc <i class="fa-solid fa-arrow-up-right-from-square"></i></a></span>
+        </div>
+      </section>
+
+      <!-- Classic Table View (Toggleable, matches original Twenty Fifteen layout) -->
+      <section id="classic-table-view" class="glass-panel classic-table-wrapper" style="display: none;" aria-label="Tabellarische Messwerte">
+        <table class="weather-table">
+          <thead>
+            <tr>
+              <th scope="col">Messparameter</th>
+              <th scope="col" class="text-right">Wert</th>
+              <th scope="col" class="unit-col">Einheit</th>
+              <th scope="col" class="subtext-col">Englische Bezeichnung</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="https://de.wikipedia.org/wiki/Lufttemperatur" target="_blank" rel="noopener">Lufttemperatur</a></td>
+              <td id="tbl-temp" class="text-right">--</td>
+              <td class="unit-col">°C</td>
+              <td class="subtext-col"><a href="https://en.wikipedia.org/wiki/Atmospheric_temperature" target="_blank" rel="noopener">Temperature</a></td>
+            </tr>
+            <tr>
+              <td><a href="https://de.wikipedia.org/wiki/Luftdruck" target="_blank" rel="noopener">Luftdruck</a></td>
+              <td id="tbl-pressure" class="text-right">--</td>
+              <td class="unit-col">hPa</td>
+              <td class="subtext-col"><a href="https://en.wikipedia.org/wiki/Atmospheric_pressure" target="_blank" rel="noopener">Pressure</a></td>
+            </tr>
+            <tr>
+              <td><a href="https://de.wikipedia.org/wiki/Luftfeuchtigkeit#Relative_Luftfeuchtigkeit" target="_blank" rel="noopener">Luftfeuchtigkeit (RH)</a></td>
+              <td id="tbl-humidity" class="text-right">--</td>
+              <td class="unit-col">%</td>
+              <td class="subtext-col"><a href="https://en.wikipedia.org/wiki/Humidity" target="_blank" rel="noopener">Humidity</a></td>
+            </tr>
+            <tr>
+              <td><a href="https://de.wikipedia.org/wiki/Feinstaub" target="_blank" rel="noopener">Feinstaub PM<sub>10</sub></a></td>
+              <td id="tbl-pm10" class="text-right">--</td>
+              <td class="unit-col">µg/m³</td>
+              <td class="subtext-col"><a href="https://en.wikipedia.org/wiki/Particulate_matter" target="_blank" rel="noopener">Particulate Matter PM<sub>10</sub></a></td>
+            </tr>
+            <tr>
+              <td><a href="https://de.wikipedia.org/wiki/Feinstaub" target="_blank" rel="noopener">Feinstaub PM<sub>2.5</sub></a> <small style="color:var(--text-muted);">(lungengängig)</small></td>
+              <td id="tbl-pm25" class="text-right">--</td>
+              <td class="unit-col">µg/m³</td>
+              <td class="subtext-col"><a href="https://en.wikipedia.org/wiki/Particulate_matter" target="_blank" rel="noopener">Particulate Matter PM<sub>2.5</sub></a></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- DWD Official Warnings Module -->
+      <section class="glass-panel section-dwd" aria-label="Amtliche Wetterwarnungen">
+        <div class="section-header">
+          <h2 class="section-title">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Amtliche Wetterwarnungen für Hanau & Main-Kinzig-Kreis</span>
+          </h2>
+          <a href="https://www.dwd.de/DE/wetter/warnungen_gemeinden/warnWetter_node.html?ort=Hanau" target="_blank" rel="noopener" class="btn-secondary">
+            <i class="fa-solid fa-map-location-dot"></i>
+            <span>DWD Warnkarte</span>
+          </a>
+        </div>
+
+        <div id="dwd-warnings-container">
+          <!-- Dynamically populated by weather.js -->
+          <div class="dwd-item level-0">
+            <div class="dwd-all-clear">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              <div>
+                <strong>Lade aktuelle DWD-Wetterwarnungen...</strong>
+                <p>Verbindung zum Geoserver des Deutschen Wetterdienstes wird hergestellt.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Explanatory & Android App Integration Grid -->
+      <section class="info-cards-grid">
+        <!-- OpenSenseMap & Citizen Science -->
+        <article class="glass-panel">
+          <div class="section-header" style="margin-bottom: 0.6rem;">
+            <h3 class="section-title" style="font-size: 1.05rem;">
+              <i class="fa-solid fa-circle-nodes"></i>
+              <span>Freie Umweltdaten & Verlauf</span>
+            </h3>
+          </div>
+          <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1rem;">
+            Neue Werte werden automatisch alle 60 Sekunden abgerufen. Vergangene Messwerte, Langzeitgraphen und historische Datenverläufe stehen auf <strong>openSenseMap</strong> frei zur Verfügung.
+          </p>
+          <div class="links-cta">
+            <a href="https://opensensemap.org/explore/62f77dc305b75c001bb659fc" target="_blank" rel="noopener" class="btn-action">
+              <i class="fa-solid fa-chart-line"></i>
+              <span>openSenseMap Stationsgraph</span>
+            </a>
+            <a href="/ueber/" class="btn-secondary">
+              <i class="fa-solid fa-circle-info"></i>
+              <span>Technik & Standort</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- BoxViewer Android App -->
+        <article class="glass-panel boxviewer-card">
+          <div class="boxviewer-qr">
+            <img src="images/qr_boxviewer.png" alt="BoxViewer QR-Code für Android" width="120" height="120">
+          </div>
+          <div class="boxviewer-content">
+            <h3>BoxViewer für Android</h3>
+            <p>
+              Mit <strong>BoxViewer</strong> aktuelle Messwerte unserer Kesselstädter Station direkt als Widget auf dem Android-Smartphone anzeigen lassen!
+            </p>
+            <div class="links-cta">
+              <a href="https://share.boxviewer.app/?id=62f77dc305b75c001bb659fc" target="_blank" rel="noopener" class="btn-action">
+                <i class="fa-brands fa-android"></i>
+                <span>Station in App öffnen</span>
+              </a>
+              <a href="https://boxviewer.app" target="_blank" rel="noopener" class="btn-secondary">
+                <span>Info</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-copy">
+          <span>&copy; Wetterstation Hanau-Kesselstadt.</span>
+          <span>Alle Angaben ohne Gewähr.</span>
+        </div>
+        <nav class="footer-nav" aria-label="Fussbereich-Navigation">
+          <a href="/">Aktuell</a>
+          <a href="/ueber/">Über die Station</a>
+          <a href="/links/">Links</a>
+          <a href="/impressum/">Impressum &amp; Datenschutz</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Client-side Weather Script -->
+  <script src="weather.js?v=2.0"></script>
+</body>
+</html>

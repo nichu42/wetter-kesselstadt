@@ -1,0 +1,17 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    uses: nichu42/shared-workflows/.github/workflows/deploy-bunny.yml@v1
+    with:
+      source_dir: .
+      cdn_domain: wetter-kesselstadt.de
+    secrets:
+      S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      S3_ZONE: ${{ secrets.S3_ZONE }}
+      S3_PASSWORD: ${{ secrets.S3_PASSWORD }}
+      BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+      BUNNY_PULL_ZONE_ID: ${{ secrets.BUNNY_PULL_ZONE_ID }}
