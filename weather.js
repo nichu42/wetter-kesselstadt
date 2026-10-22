@@ -456,11 +456,13 @@
       }
     }
 
-    // 6. Visual Refresh flash on container
-    const container = document.getElementById('weather-dashboard');
-    if (container) {
-      container.classList.add('refreshed');
-      setTimeout(() => container.classList.remove('refreshed'), 400);
+    // 5. Visual Refresh flash on container (only on successful live update)
+    if (weatherStatus.startsWith('live')) {
+      const container = document.getElementById('weather-dashboard');
+      if (container) {
+        container.classList.add('refreshed');
+        setTimeout(() => container.classList.remove('refreshed'), 400);
+      }
     }
   }
 
