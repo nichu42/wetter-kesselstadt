@@ -12,7 +12,6 @@
     boxId: '62f77dc305b75c001bb659fc',
     apiUrl: 'https://api.opensensemap.org/boxes/62f77dc305b75c001bb659fc/sensors',
     apiUrlFallback: 'https://api.opensensemap.org/boxes/62f77dc305b75c001bb659fc',
-    localFallbackUrl: 'data/weather-fallback.json',
     dwdGemeindeUrl: "https://maps.dwd.de/geoserver/dwd/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden&outputFormat=application/json&CQL_FILTER=WARNCELLID%3D806435014",
     dwdKreisUrl: "https://maps.dwd.de/geoserver/dwd/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Landkreise&outputFormat=application/json&CQL_FILTER=GC_WARNCELLID%3D'106435000'",
     dwdWarnkarteUrl: 'https://www.dwd.de/DE/wetter/warnungen_gemeinden/warnWetter_node.html?ort=Hanau',
@@ -66,31 +65,6 @@
       second: '2-digit',
       timeZone: 'Europe/Berlin'
     });
-  }
-
-  function formatDateTime(date) {
-    if (!date) return '--';
-    const d = (date instanceof Date) ? date : new Date(date);
-    if (isNaN(d.getTime())) return '--';
-    const dateStr = d.toLocaleDateString('de-DE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      timeZone: 'Europe/Berlin'
-    });
-    const timeStr = d.toLocaleTimeString('de-DE', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      timeZone: 'Europe/Berlin'
-    });
-    // Check if DST
-    const jan = new Date(d.getFullYear(), 0, 1);
-    const jul = new Date(d.getFullYear(), 6, 1);
-    const stdOffset = Math.max(jan.getTimezoneOffset(), jul.getTimezoneOffset());
-    const isDst = d.getTimezoneOffset() < stdOffset;
-    const tzName = isDst ? 'CEST (UTC+2)' : 'CET (UTC+1)';
-    return `${dateStr} ${timeStr} ${tzName}`;
   }
 
   function formatDwdTime(isoStr) {
@@ -227,55 +201,28 @@
     if (rawSensors) {
       const parsed = parseSenseBoxSensors(rawSensors);
       if (parsed) {
-        const payload = {
+        return {
           parsed,
           fetchedAt: Date.now(),
           status: isRetry ? 'live (after retry)' : 'live'
         };
-        try {
-          localStorage.setItem('wk_weather_last_good', JSON.stringify(payload));
-        } catch (e) {}
-        return payload;
       }
     }
 
-    // 2. Try localStorage Cache
-    try {
-      const cached = localStorage.getItem('wk_weather_last_good');
-      if (cached) {
-        const obj = JSON.parse(cached);
-        if (obj && obj.parsed) {
-          obj.status = 'backup (lastgood)';
-          return obj;
-        }
-      }
-    } catch (e) {}
+    // 2. Active in-memory session fallback (if a previous fetch in this tab succeeded)
+    if (state.weatherData && state.weatherData.parsed) {
+      return {
+        parsed: state.weatherData.parsed,
+        fetchedAt: state.weatherData.fetchedAt,
+        status: 'backup (lastgood)'
+      };
+    }
 
-    // 3. Try Local Fallback JSON
-    try {
-      const localResp = await fetch(CONFIG.localFallbackUrl);
-      if (localResp.ok) {
-        const data = await localResp.json();
-        const parsed = {
-          temperature: data.sensors?.temperature ? { ...data.sensors.temperature, value: Number(data.sensors.temperature.value) } : null,
-          pressure: data.sensors?.pressure ? { ...data.sensors.pressure, value: Number(data.sensors.pressure.value) } : null,
-          humidity: data.sensors?.humidity ? { ...data.sensors.humidity, value: Number(data.sensors.humidity.value) } : null,
-          pm10: data.sensors?.pm10 ? { ...data.sensors.pm10, value: Number(data.sensors.pm10.value) } : null,
-          pm25: data.sensors?.pm25 ? { ...data.sensors.pm25, value: Number(data.sensors.pm25.value) } : null,
-          latestDate: data.data_time ? new Date(data.data_time) : new Date()
-        };
-        return {
-          parsed,
-          fetchedAt: data.updated_at ? new Date(data.updated_at).getTime() : null,
-          status: 'backup (lastgood)'
-        };
-      }
-    } catch (e) {}
-
+    // 3. Offline / no data available
     return {
       parsed: null,
-      fetchedAt: Date.now(),
-      status: 'empty (error)'
+      fetchedAt: null,
+      status: 'offline'
     };
   }
 
@@ -314,38 +261,31 @@
 
     if (apiSuccess) {
       const warnings = processDwdFeatures(features);
-      const payload = {
+      return {
         warnings,
         apiTimestamp: apiTimestamp || new Date().toISOString(),
         fetchedAt: Date.now(),
         status: warnings.length === 0 ? 'live (no warnings)' : 'live'
       };
-      try {
-        localStorage.setItem('wk_dwd_last_good', JSON.stringify(payload));
-      } catch (e) {}
-      return payload;
     }
 
-    // Fallback to localStorage
-    try {
-      const cached = localStorage.getItem('wk_dwd_last_good');
-      if (cached) {
-        const obj = JSON.parse(cached);
-        if (obj && Array.isArray(obj.warnings)) {
-          // Filter out expired warnings
-          const now = Date.now();
-          obj.warnings = obj.warnings.filter(w => !w.end || new Date(w.end).getTime() > now);
-          obj.status = 'backup (lastgood)';
-          return obj;
-        }
-      }
-    } catch (e) {}
+    // Active in-memory session fallback (if previous fetch in this tab succeeded)
+    if (state.dwdWarnings && state.dwdWarnings.length >= 0 && state.dwdStatus.startsWith('live')) {
+      const now = Date.now();
+      const nonExpired = state.dwdWarnings.filter(w => !w.end || new Date(w.end).getTime() > now);
+      return {
+        warnings: nonExpired,
+        apiTimestamp: state.dwdTimestamp,
+        fetchedAt: state.lastFetchTime ? state.lastFetchTime.getTime() : Date.now(),
+        status: 'backup (lastgood)'
+      };
+    }
 
     return {
       warnings: [],
-      apiTimestamp: new Date().toISOString(),
-      fetchedAt: Date.now(),
-      status: 'empty (error)'
+      apiTimestamp: null,
+      fetchedAt: null,
+      status: 'offline'
     };
   }
 
@@ -457,7 +397,15 @@
     // 3. Status Bar
     const statusPill = document.getElementById('weather-status-pill');
     if (statusPill) {
-      statusPill.textContent = weatherStatus;
+      if (weatherStatus.startsWith('live')) {
+        statusPill.textContent = 'live';
+      } else if (weatherStatus.includes('backup')) {
+        statusPill.textContent = 'backup (letzter Stand)';
+      } else if (weatherStatus === 'offline' || weatherStatus === 'empty (error)') {
+        statusPill.textContent = 'offline';
+      } else {
+        statusPill.textContent = weatherStatus;
+      }
       statusPill.className = 'status-pill ' + getStatusClass(weatherStatus);
     }
 
@@ -471,19 +419,20 @@
       fetchTimeEl.textContent = state.lastFetchTime ? formatTimeHHMMSS(state.lastFetchTime) + ' Uhr' : '--:--:--';
     }
 
-    const updatedTimeEl = document.getElementById('val-page-updated');
-    if (updatedTimeEl) {
-      updatedTimeEl.textContent = formatDateTime(now);
-    }
-
-    // 5. Upstream outage alert banner
+    // 4. Upstream outage alert banner
     const outageBanner = document.getElementById('upstream-notice');
     if (outageBanner) {
-      if (weatherStatus.includes('backup') || weatherStatus.includes('error')) {
+      if (weatherStatus === 'offline' || weatherStatus === 'empty (error)') {
         outageBanner.style.display = 'flex';
         const msg = outageBanner.querySelector('.notice-text');
         if (msg) {
-          msg.textContent = 'Die OpenSenseMap-Schnittstelle ist derzeit vorübergehend nicht erreichbar. Die Seite zeigt automatisch den letzten gesicherten Datenstand (Backup) an.';
+          msg.textContent = 'Die OpenSenseMap-Schnittstelle ist derzeit nicht erreichbar. Sobald die Verbindung wiederhergestellt ist, werden die aktuellen Messwerte automatisch geladen.';
+        }
+      } else if (weatherStatus.includes('backup')) {
+        outageBanner.style.display = 'flex';
+        const msg = outageBanner.querySelector('.notice-text');
+        if (msg) {
+          msg.textContent = 'Die OpenSenseMap-Schnittstelle antwortet vorübergehend nicht. Angezeigt werden die zuletzt im Arbeitsspeicher gehaltenen Messwerte.';
         }
       } else {
         outageBanner.style.display = 'none';
@@ -509,10 +458,9 @@
   }
 
   function getStatusClass(status) {
-    if (!status) return 'status-neutral';
+    if (!status || status === 'initial') return 'status-neutral';
     if (status.startsWith('live')) return 'status-live';
-    if (status.includes('cached')) return 'status-cached';
-    if (status.includes('backup')) return 'status-backup';
+    if (status.includes('backup') || status.includes('cached')) return 'status-backup';
     return 'status-error';
   }
 
@@ -686,6 +634,12 @@
 
   // --- Initialization ---
   function init() {
+    // Purge legacy weather cache keys from localStorage if present
+    try {
+      localStorage.removeItem('wk_weather_last_good');
+      localStorage.removeItem('wk_dwd_last_good');
+    } catch (e) {}
+
     // Attach manual refresh button listener
     const refreshBtn = document.getElementById('btn-refresh');
     if (refreshBtn) {
