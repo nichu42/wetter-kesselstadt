@@ -7,6 +7,20 @@
   <meta name="description" content="Informationen zur privaten Wetterstation in Hanau-Kesselstadt: Hardware, Sensoren (BME680, SDS011), Kalibrierung, openSenseMap Anbindung und Bürgerwissenschaft.">
   <link rel="canonical" href="https://wetter-kesselstadt.de/ueber/">
 
+  <!-- Instant Theme Initializer (prevents FOUC) -->
+  <script>
+    (function(){
+      const t = localStorage.getItem('wk_theme');
+      if (t === 'light' || t === 'dark') {
+        document.documentElement.setAttribute('data-theme', t);
+      } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+
   <meta property="og:title" content="Über die Wetterstation - Wetter Kesselstadt">
   <meta property="og:description" content="Details zur Hardware, Standort, Sensoren und offenen Umweltdaten der Wetterstation Hanau-Kesselstadt.">
   <meta property="og:type" content="website">
@@ -16,7 +30,7 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="apple-touch-icon" href="/images/weather-icon.png">
   <link rel="stylesheet" href="/fontawesome/all.min.css">
-  <link rel="stylesheet" href="/style.css?v=2.0">
+  <link rel="stylesheet" href="/style.css?v=2.1">
 </head>
 <body>
   <div class="container">
@@ -39,13 +53,21 @@
           </div>
         </a>
 
-        <!-- Main Navigation -->
-        <nav class="main-nav" aria-label="Hauptnavigation">
-          <a href="/" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Aktuell</a>
-          <a href="/ueber/" class="nav-link active" aria-current="page"><i class="fa-solid fa-circle-info"></i> Über die Station</a>
-          <a href="/links/" class="nav-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> Links</a>
-          <a href="/impressum/" class="nav-link"><i class="fa-solid fa-scale-balanced"></i> Impressum</a>
-        </nav>
+        <!-- Header Actions: Navigation & Theme Toggle -->
+        <div class="header-actions">
+          <nav class="main-nav" aria-label="Hauptnavigation">
+            <a href="/" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Aktuell</a>
+            <a href="/ueber/" class="nav-link active" aria-current="page"><i class="fa-solid fa-circle-info"></i> Über die Station</a>
+            <a href="/links/" class="nav-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> Links</a>
+            <a href="/impressum/" class="nav-link"><i class="fa-solid fa-scale-balanced"></i> Impressum</a>
+          </nav>
+
+          <button id="theme-toggle" class="theme-toggle-btn" type="button" aria-label="Design wechseln" title="Design wechseln (Dunkel / Hell)">
+            <i class="fa-solid fa-sun icon-sun" aria-hidden="true"></i>
+            <i class="fa-solid fa-moon icon-moon" aria-hidden="true"></i>
+            <span class="theme-toggle-text">Dunkel</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -210,5 +232,8 @@
       </div>
     </footer>
   </div>
+
+  <!-- Theme Script -->
+  <script src="/theme.js?v=2.1" defer></script>
 </body>
 </html>

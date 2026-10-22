@@ -1,6 +1,6 @@
 /* ==========================================================================
    Wetter Kesselstadt - Modern Static Weather Dashboard
-   Atmospheric Glassmorphism Design
+   Atmospheric Glassmorphism Design with Bright / Dark Mode
    ========================================================================== */
 
 /* --- Local Font Definitions --- */
@@ -44,8 +44,15 @@
   font-display: swap;
 }
 
-/* --- Theme Custom Properties --- */
-:root {
+/* ==========================================================================
+   Theme Variables
+   ========================================================================== */
+
+/* --- Dark Mode (Default / [data-theme="dark"]) --- */
+:root,
+[data-theme="dark"] {
+  --color-scheme: dark;
+
   /* Backgrounds & Surface */
   --bg-dark: #080c14;
   --bg-gradient: radial-gradient(circle at 50% 15%, #131d31 0%, #080c14 100%);
@@ -53,6 +60,7 @@
   --bg-surface-elevated: rgba(23, 34, 56, 0.9);
   --bg-surface-hover: rgba(29, 44, 73, 0.85);
   --border-color: rgba(255, 255, 255, 0.08);
+  --border-hover-color: rgba(255, 255, 255, 0.16);
   --border-glow: rgba(56, 189, 248, 0.35);
 
   /* Meteorological Accents */
@@ -80,13 +88,32 @@
   --text-muted: #94a3b8;
   --text-dim: #64748b;
 
+  /* Component Colors */
+  --shadow-panel: 0 10px 30px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-color);
+  --shadow-glow: 0 0 25px rgba(56, 189, 248, 0.15);
+  --grid-line-color: rgba(56, 189, 248, 0.035);
+  --ambient-top-light: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.12) 0%, transparent 70%);
+  --station-hero-bg: linear-gradient(135deg, rgba(19, 31, 54, 0.85), rgba(12, 19, 33, 0.92));
+  --icon-wrap-bg: rgba(255, 255, 255, 0.04);
+  --countdown-bg: rgba(0, 0, 0, 0.3);
+  --badge-neutral-bg: rgba(255, 255, 255, 0.08);
+  --instruction-bg: rgba(0, 0, 0, 0.25);
+  --caption-bg: rgba(0, 0, 0, 0.45);
+  --btn-action-bg: rgba(56, 189, 248, 0.12);
+  --btn-action-border: rgba(56, 189, 248, 0.3);
+  --btn-action-hover-bg: rgba(56, 189, 248, 0.22);
+  --btn-action-hover-color: #ffffff;
+  --btn-sec-bg: rgba(255, 255, 255, 0.06);
+  --btn-sec-hover-bg: rgba(255, 255, 255, 0.12);
+  --notice-banner-bg: rgba(245, 158, 11, 0.12);
+  --notice-banner-border: rgba(245, 158, 11, 0.35);
+  --notice-banner-text: #fde68a;
+  --dwd-item-bg: rgba(18, 25, 41, 0.85);
+
   /* Fonts */
   --font-sans: 'Ubuntu', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: 'Ubuntu Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Shadows & Glows */
-  --shadow-panel: 0 10px 30px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-color);
-  --shadow-glow: 0 0 25px rgba(56, 189, 248, 0.15);
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
@@ -94,7 +121,134 @@
   --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* --- Base & Reset --- */
+/* --- Bright / Light Mode (when system preference is light OR [data-theme="light"]) --- */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --color-scheme: light;
+
+    /* Backgrounds & Surface */
+    --bg-dark: #f1f5f9;
+    --bg-gradient: radial-gradient(circle at 50% 12%, #e2e8f0 0%, #f8fafc 100%);
+    --bg-surface: rgba(255, 255, 255, 0.88);
+    --bg-surface-elevated: #ffffff;
+    --bg-surface-hover: rgba(241, 245, 249, 0.95);
+    --border-color: rgba(15, 23, 42, 0.08);
+    --border-hover-color: rgba(15, 23, 42, 0.18);
+    --border-glow: rgba(2, 132, 199, 0.3);
+
+    /* Meteorological Accents */
+    --accent-sky: #0284c7;
+    --accent-sky-glow: rgba(2, 132, 199, 0.22);
+    --accent-cyan: #0891b2;
+    --accent-teal: #0d9488;
+    --accent-blue: #2563eb;
+    --accent-cobalt: #1d4ed8;
+
+    /* Weather Condition & Alert Tones */
+    --color-temp: #0284c7;
+    --color-pressure: #2563eb;
+    --color-humidity: #0d9488;
+    --color-pm10: #7c3aed;
+    --color-pm25: #db2777;
+    --color-good: #059669;
+    --color-warning: #d97706;
+    --color-severe: #dc2626;
+    --color-extreme: #9333ea;
+
+    /* Typography Colors */
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+
+    /* Component Colors */
+    --shadow-panel: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 0 0 1px var(--border-color);
+    --shadow-glow: 0 0 20px rgba(2, 132, 199, 0.12);
+    --grid-line-color: rgba(2, 132, 199, 0.04);
+    --ambient-top-light: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.12) 0%, transparent 70%);
+    --station-hero-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(241, 245, 249, 0.95));
+    --icon-wrap-bg: rgba(2, 132, 199, 0.08);
+    --countdown-bg: rgba(15, 23, 42, 0.05);
+    --badge-neutral-bg: rgba(15, 23, 42, 0.06);
+    --instruction-bg: rgba(15, 23, 42, 0.04);
+    --caption-bg: rgba(255, 255, 255, 0.85);
+    --btn-action-bg: rgba(2, 132, 199, 0.08);
+    --btn-action-border: rgba(2, 132, 199, 0.25);
+    --btn-action-hover-bg: rgba(2, 132, 199, 0.18);
+    --btn-action-hover-color: #0369a1;
+    --btn-sec-bg: rgba(15, 23, 42, 0.04);
+    --btn-sec-hover-bg: rgba(15, 23, 42, 0.08);
+    --notice-banner-bg: rgba(245, 158, 11, 0.12);
+    --notice-banner-border: rgba(245, 158, 11, 0.35);
+    --notice-banner-text: #92400e;
+    --dwd-item-bg: rgba(255, 255, 255, 0.9);
+  }
+}
+
+[data-theme="light"] {
+  --color-scheme: light;
+
+  /* Backgrounds & Surface */
+  --bg-dark: #f1f5f9;
+  --bg-gradient: radial-gradient(circle at 50% 12%, #e2e8f0 0%, #f8fafc 100%);
+  --bg-surface: rgba(255, 255, 255, 0.88);
+  --bg-surface-elevated: #ffffff;
+  --bg-surface-hover: rgba(241, 245, 249, 0.95);
+  --border-color: rgba(15, 23, 42, 0.08);
+  --border-hover-color: rgba(15, 23, 42, 0.18);
+  --border-glow: rgba(2, 132, 199, 0.3);
+
+  /* Meteorological Accents */
+  --accent-sky: #0284c7;
+  --accent-sky-glow: rgba(2, 132, 199, 0.22);
+  --accent-cyan: #0891b2;
+  --accent-teal: #0d9488;
+  --accent-blue: #2563eb;
+  --accent-cobalt: #1d4ed8;
+
+  /* Weather Condition & Alert Tones */
+  --color-temp: #0284c7;
+  --color-pressure: #2563eb;
+  --color-humidity: #0d9488;
+  --color-pm10: #7c3aed;
+  --color-pm25: #db2777;
+  --color-good: #059669;
+  --color-warning: #d97706;
+  --color-severe: #dc2626;
+  --color-extreme: #9333ea;
+
+  /* Typography Colors */
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-dim: #94a3b8;
+
+  /* Component Colors */
+  --shadow-panel: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 0 0 1px var(--border-color);
+  --shadow-glow: 0 0 20px rgba(2, 132, 199, 0.12);
+  --grid-line-color: rgba(2, 132, 199, 0.04);
+  --ambient-top-light: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.12) 0%, transparent 70%);
+  --station-hero-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(241, 245, 249, 0.95));
+  --icon-wrap-bg: rgba(2, 132, 199, 0.08);
+  --countdown-bg: rgba(15, 23, 42, 0.05);
+  --badge-neutral-bg: rgba(15, 23, 42, 0.06);
+  --instruction-bg: rgba(15, 23, 42, 0.04);
+  --caption-bg: rgba(255, 255, 255, 0.85);
+  --btn-action-bg: rgba(2, 132, 199, 0.08);
+  --btn-action-border: rgba(2, 132, 199, 0.25);
+  --btn-action-hover-bg: rgba(2, 132, 199, 0.18);
+  --btn-action-hover-color: #0369a1;
+  --btn-sec-bg: rgba(15, 23, 42, 0.04);
+  --btn-sec-hover-bg: rgba(15, 23, 42, 0.08);
+  --notice-banner-bg: rgba(245, 158, 11, 0.12);
+  --notice-banner-border: rgba(245, 158, 11, 0.35);
+  --notice-banner-text: #92400e;
+  --dwd-item-bg: rgba(255, 255, 255, 0.9);
+}
+
+/* ==========================================================================
+   Base & Reset
+   ========================================================================== */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -104,7 +258,7 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
-  color-scheme: dark;
+  color-scheme: var(--color-scheme, dark);
 }
 
 body {
@@ -117,6 +271,7 @@ body {
   padding: 1.5rem 1rem 3rem;
   overflow-x: hidden;
   position: relative;
+  transition: background-color var(--transition-normal), color var(--transition-normal);
 }
 
 /* Meteorological Grid Background Pattern */
@@ -128,8 +283,8 @@ body::before {
   width: 100%;
   height: 100%;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+    linear-gradient(var(--grid-line-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line-color) 1px, transparent 1px);
   background-size: 32px 32px;
   background-position: center top;
   pointer-events: none;
@@ -145,7 +300,7 @@ body::after {
   transform: translateX(-50%);
   width: 700px;
   height: 350px;
-  background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.12) 0%, transparent 70%);
+  background: var(--ambient-top-light);
   pointer-events: none;
   z-index: 0;
 }
@@ -166,14 +321,16 @@ body::after {
   border-radius: var(--radius-md);
   padding: 1.5rem;
   box-shadow: var(--shadow-panel);
-  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-normal);
 }
 
 .glass-panel:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--border-hover-color);
 }
 
-/* --- Site Header --- */
+/* ==========================================================================
+   Site Header & Navigation
+   ========================================================================== */
 .site-header {
   margin-bottom: 2rem;
 }
@@ -242,7 +399,14 @@ body::after {
   background-color: var(--accent-sky);
 }
 
-/* Navigation */
+/* Header Actions & Nav */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .main-nav {
   display: flex;
   gap: 0.5rem;
@@ -265,17 +429,73 @@ body::after {
 
 .nav-link:hover {
   color: var(--text-primary);
-  background-color: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-color);
 }
 
 .nav-link.active {
   color: var(--accent-sky);
-  background: rgba(56, 189, 248, 0.1);
-  border-color: rgba(56, 189, 248, 0.3);
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.35);
 }
 
-/* --- Hero Banner / Station Info Strip --- */
+/* --- Theme Toggle Button --- */
+.theme-toggle-btn {
+  background: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all var(--transition-fast);
+}
+
+.theme-toggle-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-glow);
+  box-shadow: 0 0 12px var(--accent-sky-glow);
+}
+
+/* Theme Icon switching based on active theme */
+:root:not([data-theme="light"]) .theme-toggle-btn .icon-moon,
+[data-theme="dark"] .theme-toggle-btn .icon-moon {
+  display: none;
+}
+
+:root:not([data-theme="light"]) .theme-toggle-btn .icon-sun,
+[data-theme="dark"] .theme-toggle-btn .icon-sun {
+  display: inline-block;
+  color: #fbbf24;
+}
+
+[data-theme="light"] .theme-toggle-btn .icon-sun {
+  display: none;
+}
+
+[data-theme="light"] .theme-toggle-btn .icon-moon {
+  display: inline-block;
+  color: #0284c7;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .theme-toggle-btn .icon-sun {
+    display: none;
+  }
+  :root:not([data-theme="dark"]) .theme-toggle-btn .icon-moon {
+    display: inline-block;
+    color: #0284c7;
+  }
+}
+
+/* ==========================================================================
+   Hero Banner & Controls
+   ========================================================================== */
 .station-hero {
   display: flex;
   justify-content: space-between;
@@ -284,7 +504,7 @@ body::after {
   gap: 1rem;
   padding: 1.25rem 1.75rem;
   margin-bottom: 1.5rem;
-  background: linear-gradient(135deg, rgba(19, 31, 54, 0.8), rgba(12, 19, 33, 0.9));
+  background: var(--station-hero-bg);
   border-left: 4px solid var(--accent-sky);
 }
 
@@ -325,7 +545,7 @@ body::after {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   color: var(--text-muted);
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--countdown-bg);
   padding: 0.35rem 0.75rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
@@ -335,9 +555,9 @@ body::after {
 }
 
 .btn-action {
-  background: rgba(56, 189, 248, 0.12);
+  background: var(--btn-action-bg);
   color: var(--accent-sky);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  border: 1px solid var(--btn-action-border);
   padding: 0.45rem 1rem;
   border-radius: var(--radius-sm);
   font-family: var(--font-sans);
@@ -351,10 +571,10 @@ body::after {
 }
 
 .btn-action:hover:not(:disabled) {
-  background: rgba(56, 189, 248, 0.22);
+  background: var(--btn-action-hover-bg);
   border-color: var(--accent-sky);
-  color: #fff;
-  box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+  color: var(--btn-action-hover-color);
+  box-shadow: 0 0 15px var(--accent-sky-glow);
 }
 
 .btn-action:disabled {
@@ -373,15 +593,15 @@ body::after {
 
 /* Upstream Notice Banner (outage alert) */
 .notice-banner {
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: var(--notice-banner-bg);
+  border: 1px solid var(--notice-banner-border);
   border-radius: var(--radius-sm);
   padding: 0.85rem 1.25rem;
   margin-bottom: 1.5rem;
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  color: #fde68a;
+  color: var(--notice-banner-text);
   font-size: 0.9rem;
 }
 
@@ -392,7 +612,9 @@ body::after {
   flex-shrink: 0;
 }
 
-/* --- Weather Metrics Grid --- */
+/* ==========================================================================
+   Weather Metrics Grid
+   ========================================================================== */
 .weather-metrics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -418,7 +640,7 @@ body::after {
   right: 0;
   height: 3px;
   background: var(--card-accent, var(--accent-sky));
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .metric-card-temp { --card-accent: var(--color-temp); }
@@ -455,7 +677,7 @@ body::after {
 
 .metric-title i {
   font-size: 0.7rem;
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 .metric-subtitle {
@@ -469,13 +691,13 @@ body::after {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--icon-wrap-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.15rem;
   color: var(--card-accent, var(--accent-sky));
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-color);
 }
 
 .metric-body {
@@ -492,7 +714,7 @@ body::after {
   font-family: var(--font-mono);
   font-size: 2.25rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--text-primary);
   line-height: 1;
   letter-spacing: -1px;
 }
@@ -506,7 +728,7 @@ body::after {
 .metric-footer {
   font-size: 0.75rem;
   color: var(--text-dim);
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--border-color);
   padding-top: 0.5rem;
   display: flex;
   justify-content: space-between;
@@ -524,34 +746,36 @@ body::after {
 
 .metric-badge.status-good {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: var(--color-good);
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .metric-badge.status-moderate {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--color-warning);
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .metric-badge.status-warning {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: var(--color-severe);
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .metric-badge.status-neutral {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--badge-neutral-bg);
   color: var(--text-muted);
 }
 
 /* Refresh Flash Animation */
 #weather-dashboard.refreshed .metric-card {
-  outline: 2px solid rgba(56, 189, 248, 0.4);
+  outline: 2px solid var(--border-glow);
   transition: outline 0.3s ease;
 }
 
-/* --- Status & Diagnostic Bar --- */
+/* ==========================================================================
+   Status & Diagnostic Bar
+   ========================================================================== */
 .status-bar-panel {
   padding: 1rem 1.5rem;
   margin-bottom: 2rem;
@@ -599,7 +823,7 @@ body::after {
 
 .status-pill.status-live {
   background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
+  color: #10b981;
   border: 1px solid rgba(16, 185, 129, 0.35);
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
 }
@@ -616,19 +840,19 @@ body::after {
 
 .status-pill.status-cached {
   background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+  color: var(--accent-sky);
   border: 1px solid rgba(59, 130, 246, 0.35);
 }
 
 .status-pill.status-backup {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: #f59e0b;
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
 .status-pill.status-error {
   background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  color: #ef4444;
   border: 1px solid rgba(239, 68, 68, 0.35);
 }
 
@@ -654,7 +878,7 @@ body::after {
   width: 100%;
   margin-top: 0.5rem;
   padding-top: 0.6rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid var(--border-color);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--text-dim);
@@ -665,7 +889,9 @@ body::after {
   gap: 0.5rem;
 }
 
-/* --- DWD Warnings Section --- */
+/* ==========================================================================
+   DWD Warnings Section
+   ========================================================================== */
 .section-dwd {
   margin-bottom: 2rem;
 }
@@ -694,15 +920,15 @@ body::after {
   padding: 1.25rem;
   border-radius: var(--radius-sm);
   margin-bottom: 0.75rem;
-  background: rgba(18, 25, 41, 0.85);
+  background: var(--dwd-item-bg);
   border: 1px solid var(--border-color);
   position: relative;
 }
 
 /* All Clear (Level 0) */
 .dwd-item.level-0 {
-  background: rgba(16, 185, 129, 0.06);
-  border-color: rgba(16, 185, 129, 0.25);
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.28);
 }
 
 .dwd-all-clear {
@@ -713,12 +939,12 @@ body::after {
 
 .dwd-all-clear i {
   font-size: 2rem;
-  color: #34d399;
+  color: #10b981;
   flex-shrink: 0;
 }
 
 .dwd-all-clear strong {
-  color: #f0fdf4;
+  color: var(--text-primary);
   font-size: 1rem;
   display: block;
   margin-bottom: 0.2rem;
@@ -732,38 +958,38 @@ body::after {
 
 /* Warning Levels */
 .dwd-item.level-1 {
-  background: rgba(234, 179, 8, 0.08);
-  border-color: rgba(234, 179, 8, 0.4);
+  background: rgba(234, 179, 8, 0.1);
+  border-color: rgba(234, 179, 8, 0.45);
   border-left: 5px solid #eab308;
 }
 
 .dwd-item.level-2 {
-  background: rgba(249, 115, 22, 0.1);
-  border-color: rgba(249, 115, 22, 0.45);
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(249, 115, 22, 0.5);
   border-left: 5px solid #f97316;
 }
 
 .dwd-item.level-3 {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.55);
   border-left: 5px solid #ef4444;
 }
 
 .dwd-item.level-4 {
-  background: rgba(168, 85, 247, 0.14);
-  border-color: rgba(168, 85, 247, 0.5);
+  background: rgba(168, 85, 247, 0.15);
+  border-color: rgba(168, 85, 247, 0.55);
   border-left: 5px solid #a855f7;
 }
 
 .dwd-item.level-50 {
-  background: rgba(217, 70, 239, 0.12);
-  border-color: rgba(217, 70, 239, 0.5);
+  background: rgba(217, 70, 239, 0.14);
+  border-color: rgba(217, 70, 239, 0.55);
   border-left: 5px solid #d946ef;
 }
 
 .dwd-item.level-error {
-  background: rgba(239, 68, 68, 0.08);
-  border-color: rgba(239, 68, 68, 0.3);
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.35);
 }
 
 .dwd-item-header {
@@ -783,18 +1009,18 @@ body::after {
   letter-spacing: 0.5px;
 }
 
-.dwd-badge.level-0 { background: rgba(16, 185, 129, 0.2); color: #34d399; }
-.dwd-badge.level-1 { background: rgba(234, 179, 8, 0.25); color: #fde047; }
-.dwd-badge.level-2 { background: rgba(249, 115, 22, 0.25); color: #fdba74; }
-.dwd-badge.level-3 { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
-.dwd-badge.level-4 { background: rgba(168, 85, 247, 0.25); color: #e9d5ff; }
-.dwd-badge.level-50 { background: rgba(217, 70, 239, 0.25); color: #f5d0fe; }
-.dwd-badge.level-error { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+.dwd-badge.level-0 { background: rgba(16, 185, 129, 0.2); color: #059669; }
+.dwd-badge.level-1 { background: rgba(234, 179, 8, 0.25); color: #b45309; }
+.dwd-badge.level-2 { background: rgba(249, 115, 22, 0.25); color: #c2410c; }
+.dwd-badge.level-3 { background: rgba(239, 68, 68, 0.25); color: #b91c1c; }
+.dwd-badge.level-4 { background: rgba(168, 85, 247, 0.25); color: #7e22ce; }
+.dwd-badge.level-50 { background: rgba(217, 70, 239, 0.25); color: #a21caf; }
+.dwd-badge.level-error { background: rgba(239, 68, 68, 0.25); color: #b91c1c; }
 
 .dwd-event-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary);
 }
 
 .dwd-time {
@@ -817,10 +1043,10 @@ body::after {
 .dwd-instruction {
   font-size: 0.85rem;
   color: var(--text-muted);
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--instruction-bg);
   padding: 0.6rem 0.85rem;
   border-radius: var(--radius-sm);
-  border-left: 3px solid rgba(255, 255, 255, 0.2);
+  border-left: 3px solid var(--border-color);
 }
 
 .dwd-meta-footer {
@@ -842,7 +1068,9 @@ body::after {
   text-decoration: underline;
 }
 
-/* --- Classic Table View --- */
+/* ==========================================================================
+   Classic Table View
+   ========================================================================== */
 .classic-table-wrapper {
   margin: 1.5rem 0;
   overflow-x: auto;
@@ -857,11 +1085,11 @@ body::after {
 .weather-table th, .weather-table td {
   padding: 0.85rem 1rem;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .weather-table tr:hover {
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--bg-surface-hover);
 }
 
 .weather-table a {
@@ -879,7 +1107,7 @@ body::after {
   font-family: var(--font-mono);
   font-size: 1.15rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary);
 }
 
 .weather-table td.unit-col {
@@ -893,7 +1121,9 @@ body::after {
   font-size: 0.8rem;
 }
 
-/* --- BoxViewer App & Info Grid --- */
+/* ==========================================================================
+   BoxViewer App & Info Grid
+   ========================================================================== */
 .info-cards-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -927,7 +1157,7 @@ body::after {
 .boxviewer-content h3 {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary);
   margin-bottom: 0.35rem;
 }
 
@@ -945,8 +1175,8 @@ body::after {
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-primary);
+  background: var(--btn-sec-bg);
+  color: var(--text-secondary);
   border: 1px solid var(--border-color);
   padding: 0.4rem 0.85rem;
   border-radius: var(--radius-sm);
@@ -960,12 +1190,14 @@ body::after {
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #fff;
+  background: var(--btn-sec-hover-bg);
+  border-color: var(--border-hover-color);
+  color: var(--text-primary);
 }
 
-/* General Content Pages (Über, Links, Impressum) */
+/* ==========================================================================
+   General Content Pages (Über, Links, Impressum)
+   ========================================================================== */
 .page-article {
   margin-bottom: 2rem;
 }
@@ -973,7 +1205,7 @@ body::after {
 .page-title {
   font-size: 1.85rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary);
   margin-bottom: 0.75rem;
 }
 
@@ -1019,7 +1251,7 @@ body::after {
 .section-h4 {
   font-size: 0.95rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--text-primary);
   margin: 1rem 0 0.35rem;
 }
 
@@ -1069,7 +1301,7 @@ body::after {
 }
 
 .bullet-list strong {
-  color: #fff;
+  color: var(--text-primary);
 }
 
 .station-photo-wrapper {
@@ -1088,7 +1320,7 @@ body::after {
 
 .photo-caption {
   padding: 0.75rem 1rem;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--caption-bg);
   font-size: 0.85rem;
   color: var(--text-muted);
 }
@@ -1120,14 +1352,14 @@ body::after {
 .link-card:hover {
   border-color: var(--accent-sky);
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px -5px rgba(56, 189, 248, 0.15);
+  box-shadow: 0 10px 25px -5px var(--accent-sky-glow);
 }
 
 .link-card-icon {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgba(56, 189, 248, 0.1);
+  background: rgba(56, 189, 248, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.25);
   color: var(--accent-sky);
   display: flex;
@@ -1140,7 +1372,7 @@ body::after {
 .link-card-content h3 {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary);
   margin-bottom: 0.25rem;
   display: flex;
   align-items: center;
@@ -1158,7 +1390,9 @@ body::after {
   line-height: 1.5;
 }
 
-/* --- Site Footer --- */
+/* ==========================================================================
+   Site Footer
+   ========================================================================== */
 .site-footer {
   margin-top: 3rem;
   padding-top: 2rem;
@@ -1197,7 +1431,9 @@ body::after {
   gap: 0.5rem;
 }
 
-/* --- Responsive Media Queries --- */
+/* ==========================================================================
+   Responsive Media Queries
+   ========================================================================== */
 @media (max-width: 768px) {
   body {
     padding: 1rem 0.75rem 2rem;
@@ -1208,9 +1444,14 @@ body::after {
     align-items: flex-start;
   }
 
-  .main-nav {
+  .header-actions {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .main-nav {
+    flex: 1;
+    justify-content: flex-start;
   }
 
   .nav-link {
@@ -1270,9 +1511,15 @@ body::after {
     font-size: 0.8rem;
     padding: 0.4rem 0.5rem;
   }
+
+  .theme-toggle-text {
+    display: none;
+  }
 }
 
-/* --- Accessibility & Reduced Motion --- */
+/* ==========================================================================
+   Accessibility & Reduced Motion
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
