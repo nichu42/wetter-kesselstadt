@@ -39,8 +39,9 @@ jobs:
           
           # Create RDR record (Type 5)
           echo "Creating RDR record for www -> https://wetter-kesselstadt.de/ ..."
-          CREATE_RES=$(curl -s -f -X PUT "https://api.bunny.net/dnszone/$ZONE_ID/records" \
+          CREATE_RES=$(curl -s -w "\nHTTP_STATUS:%{http_code}\n" -X PUT "https://api.bunny.net/dnszone/$ZONE_ID/records" \
             -H "AccessKey: $BUNNY_API_KEY" \
             -H "Content-Type: application/json" \
             -d '{"Type": 5, "Name": "www", "Value": "https://wetter-kesselstadt.de/", "Ttl": 300}')
-          echo "Create result: $CREATE_RES"
+          echo "Create response:"
+          echo "$CREATE_RES"
