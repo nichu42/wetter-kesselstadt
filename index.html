@@ -3,9 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wetter Kesselstadt - Private Wetterstation in Hanau Kesselstadt</title>
-  <meta name="description" content="Private Wetterstation in Hanau-Kesselstadt. Live-Messwerte für Temperatur, Luftdruck, Luftfeuchtigkeit und Feinstaub (PM10/PM2.5) sowie offizielle DWD-Wetterwarnungen.">
+  <title>Wetter Kesselstadt – Live-Wetterstation &amp; Vorhersage Hanau</title>
+  <meta name="description" content="Aktuelle Wetterwerte aus Hanau-Kesselstadt: Live-Messwerte für Temperatur, Luftdruck, Feinstaub (PM2.5/10), amtliche DWD-Wetterwarnungen &amp; Vorhersage.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="author" content="Nicolai Rödiger">
   <link rel="canonical" href="https://wetter-kesselstadt.de/">
+
+  <!-- Geo & Local Targeting -->
+  <meta name="geo.region" content="DE-HE">
+  <meta name="geo.placename" content="Hanau-Kesselstadt">
+  <meta name="geo.position" content="50.1314;8.8953">
+  <meta name="ICBM" content="50.1314, 8.8953">
+
+  <!-- Mobile & PWA Theme -->
+  <meta name="theme-color" content="#080c14" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f0f4f8" media="(prefers-color-scheme: light)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="KesselWetter">
+  <meta name="application-name" content="Wetter Kesselstadt">
+
+  <!-- Preload Critical Fonts for Core Web Vitals -->
+  <link rel="preload" href="fonts/Ubuntu-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Ubuntu-Bold.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- Instant Theme Initializer (prevents FOUC) -->
   <script>
@@ -22,22 +41,76 @@
   </script>
 
   <!-- Open Graph / Social Sharing -->
-  <meta property="og:title" content="Wetter Kesselstadt - Wetterstation &amp; Vorhersage Hanau Kesselstadt">
-  <meta property="og:description" content="Echtzeit-Wetterdaten aus Hanau-Kesselstadt: Temperatur, Luftdruck, Feuchtigkeit, Feinstaub, amtliche DWD-Warnungen und DWD ICON 7-Tage-Vorhersage.">
+  <meta property="og:title" content="Wetter Kesselstadt – Live-Wetterstation &amp; Vorhersage Hanau">
+  <meta property="og:description" content="Aktuelle Wetterwerte aus Hanau-Kesselstadt: Live-Messwerte für Temperatur, Luftdruck, Feinstaub (PM2.5/10), amtliche DWD-Wetterwarnungen &amp; Vorhersage.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://wetter-kesselstadt.de/">
   <meta property="og:image" content="https://wetter-kesselstadt.de/images/header.jpg">
+  <meta property="og:image:width" content="954">
+  <meta property="og:image:height" content="1300">
+  <meta property="og:image:alt" content="Wetter Kesselstadt - Himmel über Hanau am Main und Wetterstation">
   <meta property="og:locale" content="de_DE">
   <meta property="og:site_name" content="Wetter Kesselstadt">
+
+  <!-- Twitter Cards -->
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Wetter Kesselstadt – Live-Wetterstation &amp; Vorhersage Hanau">
+  <meta name="twitter:description" content="Aktuelle Wetterwerte aus Hanau-Kesselstadt: Live-Messwerte für Temperatur, Luftdruck, Feinstaub (PM2.5/10), amtliche DWD-Wetterwarnungen &amp; Vorhersage.">
   <meta name="twitter:image" content="https://wetter-kesselstadt.de/images/header.jpg">
+  <meta name="twitter:image:alt" content="Wetter Kesselstadt - Himmel über Hanau am Main und Wetterstation">
+
+  <!-- Schema.org Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://wetter-kesselstadt.de/#website",
+        "url": "https://wetter-kesselstadt.de/",
+        "name": "Wetter Kesselstadt",
+        "alternateName": ["Wetterstation Hanau-Kesselstadt", "KesselWetter", "Wetter Hanau Kesselstadt"],
+        "description": "Private Wetterstation in Hanau-Kesselstadt. Live-Messwerte für Temperatur, Luftdruck, Luftfeuchtigkeit, Feinstaub und amtliche DWD-Wetterwarnungen.",
+        "inLanguage": "de-DE",
+        "publisher": {
+          "@id": "https://wetter-kesselstadt.de/#person"
+        }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://wetter-kesselstadt.de/#person",
+        "name": "Nicolai Rödiger",
+        "url": "https://wetter-kesselstadt.de/impressum/"
+      },
+      {
+        "@type": "Place",
+        "@id": "https://wetter-kesselstadt.de/#place",
+        "name": "Wetterstation Hanau-Kesselstadt",
+        "description": "Bürger-Wetterstation in Hanau-Kesselstadt auf 106 m ü. NHN mit Bosch BME680 Sensor und Nova SDS011 Feinstaubsensor.",
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": 50.1314,
+          "longitude": 8.8953,
+          "elevation": "106 m"
+        },
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Hanau",
+          "addressRegion": "Hessen",
+          "postalCode": "63454",
+          "addressCountry": "DE"
+        }
+      }
+    ]
+  }
+  </script>
 
   <!-- Icons & Stylesheets -->
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="images/weather-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="fontawesome/all.min.css">
-  <link rel="stylesheet" href="style.css?v=2.6">
+  <link rel="stylesheet" href="style.css?v=2.7">
 </head>
 <body>
   <div class="container">
@@ -46,10 +119,12 @@
       <div class="glass-panel header-top">
         <div class="brand-wrapper">
           <a href="index.html" class="brand-icon-wrapper" aria-label="Wetter Kesselstadt Startseite">
-            <img src="images/weather-icon.png" alt="Wetter-Symbol" width="32" height="32">
+            <img src="images/weather-icon.png" alt="Wetter Kesselstadt Stationslogo" width="32" height="32">
           </a>
           <div class="brand-text">
-            <a href="index.html" class="brand-title" aria-label="Wetter Kesselstadt Startseite">Wetter <span>Kesselstadt</span></a>
+            <h1 class="brand-title-wrap">
+              <a href="index.html" class="brand-title" aria-label="Wetter Kesselstadt Startseite">Wetter <span>Kesselstadt</span></a>
+            </h1>
             <a href="ueber/index.html" class="brand-subtitle" title="Über die Station">
               <span>Hanau am Main</span>
               <span class="badge-dot"></span>
@@ -119,6 +194,7 @@
     <main>
       <!-- Weather Metrics Dashboard -->
       <section id="weather-dashboard" class="weather-metrics-grid" aria-label="Wetter-Messwerte">
+        <h2 class="sr-only">Aktuelle meteorologische Messwerte und Luftqualität</h2>
         <!-- Metric 1: Lufttemperatur -->
         <article class="glass-panel metric-card metric-card-temp" id="metric-temp">
           <div class="metric-card-header">
