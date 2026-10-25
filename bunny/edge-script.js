@@ -142,11 +142,13 @@ BunnySDK.net.http.servePullZone({ url: "https://wetter-kesselstadt.b-cdn.net" })
     headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("X-Frame-Options", "DENY");
+    headers.set("X-Permitted-Cross-Domain-Policies", "none");
+    headers.set("Cross-Origin-Opener-Policy", "same-origin");
     headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     headers.set("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=()");
     headers.set(
       "Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://wetter-kesselstadt.de; connect-src 'self'; base-uri 'self'; form-action 'self';"
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://wetter-kesselstadt.de; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;"
     );
 
     return new Response(res.body, {
