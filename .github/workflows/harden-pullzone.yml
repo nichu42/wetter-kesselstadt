@@ -1,0 +1,22 @@
+name: Harden Bunny Pull Zone
+
+on:
+  workflow_dispatch:
+
+jobs:
+  harden:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apply security settings to Pull Zone
+        env:
+          BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+          BUNNY_PULL_ZONE_ID: ${{ secrets.BUNNY_PULL_ZONE_ID }}
+        run: |
+          echo "Updating Pull Zone $BUNNY_PULL_ZONE_ID security settings..."
+          # Update Pull Zone with BlockPostRequests=true
+          RES=$(curl -s -w "\nHTTP_STATUS:%{http_code}\n" -X POST "https://api.bunny.net/pullzone/$BUNNY_PULL_ZONE_ID" \
+            -H "AccessKey: $BUNNY_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"BlockPostRequests": true}')
+          echo "Update response:"
+          echo "$RES"
