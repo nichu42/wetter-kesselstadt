@@ -10,29 +10,38 @@
   // --- Configuration ---
   const CONFIG = {
     boxId: '62f77dc305b75c001bb659fc',
-    apiUrl: 'https://api.opensensemap.org/boxes/62f77dc305b75c001bb659fc/sensors',
-    apiUrlFallback: 'https://api.opensensemap.org/boxes/62f77dc305b75c001bb659fc',
-    dwdGemeindeUrl: "https://maps.dwd.de/geoserver/dwd/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden&outputFormat=application/json&CQL_FILTER=WARNCELLID%3D806435014",
-    dwdKreisUrl: "https://maps.dwd.de/geoserver/dwd/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Landkreise&outputFormat=application/json&CQL_FILTER=GC_WARNCELLID%3D'106435000'",
+    apiUrl: '/api/sensors',
+    apiUrlFallback: '/api/sensors',
+    dwdGemeindeUrl: '/api/dwd/gemeinde',
+    dwdKreisUrl: '/api/dwd/kreis',
     dwdWarnkarteUrl: 'https://www.dwd.de/DE/wetter/warnungen_gemeinden/warnWetter_node.html?ort=Hanau',
+    dwdIconModelUrl: 'https://www.dwd.de/DE/forschung/wettervorhersage/num_modellierung/01_num_vorhersagemodelle/regionalmodell_icon_d2.html',
+    forecastUrl: '/api/forecast',
+    forecastMinIntervalSec: 1800, // Cache for 30 minutes (ICON runs every 3 hours)
     refreshIntervalSec: 90,
     retryIntervalSec: 10,
     dwdMinIntervalSec: 90,
-    fetchTimeoutMs: 6000
+    fetchTimeoutMs: 6000,
+    manualCooldownSec: 10
   };
 
   // State
   let state = {
     weatherStatus: 'initial',
     dwdStatus: 'initial',
+    forecastStatus: 'initial',
     lastFetchTime: null,
     lastDwdFetchTime: null,
+    lastForecastFetchTime: null,
     weatherData: null,
     dwdWarnings: [],
     dwdTimestamp: null,
+    forecastData: null,
     countdownSec: CONFIG.refreshIntervalSec,
     timerId: null,
     countdownTimerId: null,
+    cooldownTimerId: null,
+    lastManualRefreshTime: 0,
     isFetching: false
   };
 
@@ -93,30 +102,168 @@
     return typeof n === 'number' && !isNaN(n) && isFinite(n);
   }
 
-  function getAirQualityCategory(pm25, pm10) {
-    const hasP25 = isValidNum(pm25);
-    const hasP10 = isValidNum(pm10);
+  // --- US EPA AQI InstantCast & Sensor Synthesis (matches BoxViewer implementation) ---
+  function interpolateAqi(c, cLow, cHigh, iLow, iHigh) {
+    return ((iHigh - iLow) / (cHigh - cLow)) * (c - cLow) + iLow;
+  }
 
-    // If neither sensor has reported a valid numeric value
-    if (!hasP25 && !hasP10) {
-      return { text: 'Keine Daten', cls: 'status-neutral' };
+  function calculateUsEpaInstantCast(rawVal, isPm25) {
+    if (!isValidNum(rawVal) || rawVal < 0) {
+      return null;
     }
 
-    // WHO Guidelines 2021 & European AQI thresholds
-    // Using worst-case classification among available PM sensors:
-    const p25 = hasP25 ? pm25 : null;
-    const p10 = hasP10 ? pm10 : null;
+    if (isPm25) {
+      // US EPA PM2.5 (2024 revised standard, rounded to 1 decimal place)
+      const c = Math.round(rawVal * 10) / 10;
+      if (c <= 9.0) {
+        return { value: interpolateAqi(c, 0.0, 9.0, 0.0, 50.0), label: 'Gut', cls: 'status-good' };
+      }
+      if (c <= 35.4) {
+        return { value: interpolateAqi(c, 9.1, 35.4, 51.0, 100.0), label: 'Mäßig', cls: 'status-moderate' };
+      }
+      if (c <= 55.4) {
+        return { value: interpolateAqi(c, 35.5, 55.4, 101.0, 150.0), label: 'Sensible Gruppen', cls: 'status-sensitive' };
+      }
+      if (c <= 125.4) {
+        return { value: interpolateAqi(c, 55.5, 125.4, 151.0, 200.0), label: 'Ungesund', cls: 'status-unhealthy' };
+      }
+      if (c <= 225.4) {
+        return { value: interpolateAqi(c, 125.5, 225.4, 201.0, 300.0), label: 'Sehr ungesund', cls: 'status-very-unhealthy' };
+      }
+      const val = Math.min(500, interpolateAqi(Math.min(c, 500.0), 225.5, 325.4, 301.0, 500.0));
+      return { value: val, label: 'Gefährlich', cls: 'status-hazardous' };
+    } else {
+      // US EPA PM10 (integer truncated)
+      const c = Math.floor(rawVal);
+      if (c <= 54) {
+        return { value: interpolateAqi(c, 0, 54, 0, 50), label: 'Gut', cls: 'status-good' };
+      }
+      if (c <= 154) {
+        return { value: interpolateAqi(c, 55, 154, 51, 100), label: 'Mäßig', cls: 'status-moderate' };
+      }
+      if (c <= 254) {
+        return { value: interpolateAqi(c, 155, 254, 101, 150), label: 'Sensible Gruppen', cls: 'status-sensitive' };
+      }
+      if (c <= 354) {
+        return { value: interpolateAqi(c, 255, 354, 151, 200), label: 'Ungesund', cls: 'status-unhealthy' };
+      }
+      if (c <= 424) {
+        return { value: interpolateAqi(c, 355, 424, 201, 300), label: 'Sehr ungesund', cls: 'status-very-unhealthy' };
+      }
+      const val = Math.min(500, interpolateAqi(Math.min(c, 604), 425, 504, 301, 500));
+      return { value: val, label: 'Gefährlich', cls: 'status-hazardous' };
+    }
+  }
 
-    if ((p25 !== null && p25 > 25) || (p10 !== null && p10 > 50)) {
-      return { text: 'Erhöht', cls: 'status-warning' };
+  function calculateConsolidatedAqi(pm25Val, pm10Val) {
+    const has25 = isValidNum(pm25Val) && pm25Val >= 0;
+    const has10 = isValidNum(pm10Val) && pm10Val >= 0;
+
+    if (!has25 && !has10) {
+      return { value: null, label: 'Keine Daten', cls: 'status-neutral', dominant: null };
     }
-    if ((p25 !== null && p25 > 15) || (p10 !== null && p10 > 45)) {
-      return { text: 'Mäßig (EU-Grenzbereich)', cls: 'status-moderate' };
+
+    const aqi25 = has25 ? calculateUsEpaInstantCast(pm25Val, true) : null;
+    const aqi10 = has10 ? calculateUsEpaInstantCast(pm10Val, false) : null;
+
+    if (aqi25 && aqi10) {
+      // Worst-case consolidation: pick the higher index score
+      if (aqi25.value >= aqi10.value) {
+        return {
+          value: Math.round(aqi25.value),
+          label: aqi25.label,
+          cls: aqi25.cls,
+          dominant: 'PM2.5'
+        };
+      } else {
+        return {
+          value: Math.round(aqi10.value),
+          label: aqi10.label,
+          cls: aqi10.cls,
+          dominant: 'PM10'
+        };
+      }
     }
-    if ((p25 !== null && p25 > 10) || (p10 !== null && p10 > 20)) {
-      return { text: 'Gut (WHO-Richtwert)', cls: 'status-good' };
+
+    if (aqi25) {
+      return {
+        value: Math.round(aqi25.value),
+        label: aqi25.label,
+        cls: aqi25.cls,
+        dominant: 'PM2.5'
+      };
     }
-    return { text: 'Sehr gut (WHO-Ideal)', cls: 'status-good' };
+
+    return {
+      value: Math.round(aqi10.value),
+      label: aqi10.label,
+      cls: aqi10.cls,
+      dominant: 'PM10'
+    };
+  }
+
+  // --- Sensor Value Color Resolver (matches BoxViewer SensorValueColorResolver.kt) ---
+  function isLightMode() {
+    const theme = document.documentElement.getAttribute('data-theme');
+    if (theme === 'light') return true;
+    if (theme === 'dark') return false;
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+  }
+
+  function resolveSensorValueColor(type, value) {
+    if (!isValidNum(value)) return null;
+    const light = isLightMode();
+
+    switch (type) {
+      case 'temp':
+        if (value <= 0.0) return '#1e88e5';
+        if (value <= 15.0) return light ? '#0284c7' : '#64b5f6';
+        if (value <= 25.0) return light ? '#16a34a' : '#4caf50';
+        if (value <= 32.0) return light ? '#d97706' : '#ffa726';
+        return light ? '#dc2626' : '#e53935';
+
+      case 'humidity':
+        if (value < 30.0) return light ? '#d97706' : '#ffb74d';
+        if (value <= 60.0) return light ? '#16a34a' : '#4caf50';
+        return light ? '#0284c7' : '#0288d1';
+
+      case 'pressure':
+        if (value < 1000.0) return light ? '#64748b' : '#90a4ae';
+        if (value <= 1020.0) return light ? '#16a34a' : '#4caf50';
+        return light ? '#b45309' : '#fbc02d';
+
+      case 'pm10': {
+        const c = Math.floor(value);
+        if (c <= 54) return light ? '#059669' : '#10b981';
+        if (c <= 154) return light ? '#d97706' : '#f59e0b';
+        if (c <= 254) return light ? '#c2410c' : '#f97316';
+        if (c <= 354) return light ? '#dc2626' : '#ef4444';
+        if (c <= 424) return light ? '#7e22ce' : '#a855f7';
+        return light ? '#9f1239' : '#e11d48';
+      }
+
+      case 'pm25': {
+        const c = Math.round(value * 10) / 10;
+        if (c <= 9.0) return light ? '#059669' : '#10b981';
+        if (c <= 35.4) return light ? '#d97706' : '#f59e0b';
+        if (c <= 55.4) return light ? '#c2410c' : '#f97316';
+        if (c <= 125.4) return light ? '#dc2626' : '#ef4444';
+        if (c <= 225.4) return light ? '#7e22ce' : '#a855f7';
+        return light ? '#9f1239' : '#e11d48';
+      }
+
+      case 'aqi': {
+        if (value <= 50) return light ? '#059669' : '#10b981';
+        if (value <= 100) return light ? '#d97706' : '#f59e0b';
+        if (value <= 150) return light ? '#c2410c' : '#f97316';
+        if (value <= 200) return light ? '#dc2626' : '#ef4444';
+        if (value <= 300) return light ? '#7e22ce' : '#a855f7';
+        return light ? '#9f1239' : '#e11d48';
+      }
+
+      default:
+        return null;
+    }
   }
 
   // --- OpenSenseMap Parsing ---
@@ -177,11 +324,16 @@
   async function fetchWeatherData() {
     let rawSensors = null;
     let isRetry = false;
+    let isStale = false;
 
     // 1. Try Live API
     try {
       const resp = await fetchWithTimeout(CONFIG.apiUrl);
       if (resp.ok) {
+        const edgeCache = resp.headers.get('x-edge-cache') || '';
+        if (edgeCache.toUpperCase() === 'STALE') {
+          isStale = true;
+        }
         const json = await resp.json();
         rawSensors = json.sensors || json;
       }
@@ -191,6 +343,10 @@
         await new Promise(r => setTimeout(r, 400));
         const respRetry = await fetchWithTimeout(CONFIG.apiUrl);
         if (respRetry.ok) {
+          const edgeCache = respRetry.headers.get('x-edge-cache') || '';
+          if (edgeCache.toUpperCase() === 'STALE') {
+            isStale = true;
+          }
           const json = await respRetry.json();
           rawSensors = json.sensors || json;
           isRetry = true;
@@ -206,7 +362,7 @@
         return {
           parsed,
           fetchedAt: Date.now(),
-          status: isRetry ? 'live (after retry)' : 'live'
+          status: isStale ? 'backup (stale-edge)' : (isRetry ? 'live (after retry)' : 'live')
         };
       }
     }
@@ -247,11 +403,20 @@
     let features = [];
     let apiSuccess = false;
     let apiTimestamp = '';
+    let isStaleDwd = false;
 
     try {
       const [gemeindeRes, kreisRes] = await Promise.allSettled([
-        fetchWithTimeout(CONFIG.dwdGemeindeUrl).then(r => r.ok ? r.json() : null),
-        fetchWithTimeout(CONFIG.dwdKreisUrl).then(r => r.ok ? r.json() : null)
+        fetchWithTimeout(CONFIG.dwdGemeindeUrl).then(async r => {
+          if (!r.ok) return null;
+          if ((r.headers.get('x-edge-cache') || '').toUpperCase() === 'STALE') isStaleDwd = true;
+          return r.json();
+        }),
+        fetchWithTimeout(CONFIG.dwdKreisUrl).then(async r => {
+          if (!r.ok) return null;
+          if ((r.headers.get('x-edge-cache') || '').toUpperCase() === 'STALE') isStaleDwd = true;
+          return r.json();
+        })
       ]);
 
       if (gemeindeRes.status === 'fulfilled' && gemeindeRes.value) {
@@ -282,7 +447,7 @@
         warnings,
         apiTimestamp: apiTimestamp || new Date().toISOString(),
         fetchedAt: state.lastDwdFetchTime,
-        status: warnings.length === 0 ? 'live (no warnings)' : 'live'
+        status: isStaleDwd ? 'backup (stale-edge)' : (warnings.length === 0 ? 'live (no warnings)' : 'live')
       };
     }
 
@@ -304,6 +469,123 @@
       fetchedAt: null,
       status: 'offline'
     };
+  }
+
+  // --- Open-Meteo DWD ICON Forecast Client ---
+  async function fetchForecastData(force = false) {
+    const now = Date.now();
+
+    // Cache check: weather models update every 3 hours. Do not refetch within 30 min unless forced.
+    if (!force && state.forecastData && state.lastForecastFetchTime && (now - state.lastForecastFetchTime.getTime() < CONFIG.forecastMinIntervalSec * 1000)) {
+      return {
+        data: state.forecastData,
+        fetchedAt: state.lastForecastFetchTime.getTime(),
+        status: state.forecastStatus === 'live' ? 'cached' : state.forecastStatus
+      };
+    }
+
+    try {
+      const res = await fetchWithTimeout(CONFIG.forecastUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const edgeCache = res.headers.get('x-edge-cache') || '';
+      const isStale = edgeCache.toUpperCase() === 'STALE';
+      const json = await res.json();
+
+      if (json && json.daily && json.hourly) {
+        return {
+          data: json,
+          fetchedAt: now,
+          status: isStale ? 'backup (stale-edge)' : 'live'
+        };
+      }
+      throw new Error('Ungültiges Vorhersageformat von Open-Meteo');
+    } catch (err) {
+      console.warn('Forecast fetch failed:', err);
+      if (state.forecastData) {
+        return {
+          data: state.forecastData,
+          fetchedAt: state.lastForecastFetchTime ? state.lastForecastFetchTime.getTime() : now,
+          status: 'backup'
+        };
+      }
+      return {
+        data: null,
+        fetchedAt: null,
+        status: 'empty (error)'
+      };
+    }
+  }
+
+  // WMO Weather Interpretation Codes (WMO code -> Text & FontAwesome Icon)
+  function getWeatherCodeInfo(code, isDay = 1) {
+    switch (code) {
+      case 0:
+        return isDay
+          ? { label: 'Sonnig', icon: 'fa-sun', cls: 'icon-sun' }
+          : { label: 'Klar', icon: 'fa-moon', cls: 'icon-moon' };
+      case 1:
+        return isDay
+          ? { label: 'Überwiegend sonnig', icon: 'fa-sun', cls: 'icon-sun' }
+          : { label: 'Überwiegend klar', icon: 'fa-moon', cls: 'icon-moon' };
+      case 2:
+        return isDay
+          ? { label: 'Heiter bis wolkig', icon: 'fa-cloud-sun', cls: 'icon-cloud-sun' }
+          : { label: 'Leicht bewölkt', icon: 'fa-cloud-moon', cls: 'icon-cloud-moon' };
+      case 3:
+        return { label: 'Bedeckt', icon: 'fa-cloud', cls: 'icon-cloud' };
+      case 45:
+        return { label: 'Nebel', icon: 'fa-smog', cls: 'icon-fog' };
+      case 48:
+        return { label: 'Reifnebel', icon: 'fa-smog', cls: 'icon-fog' };
+      case 51:
+        return { label: 'Leichter Nieselregen', icon: 'fa-cloud-rain', cls: 'icon-rain-light' };
+      case 53:
+        return { label: 'Mäßiger Nieselregen', icon: 'fa-cloud-rain', cls: 'icon-rain-light' };
+      case 55:
+        return { label: 'Dichter Nieselregen', icon: 'fa-cloud-rain', cls: 'icon-rain' };
+      case 56:
+      case 57:
+        return { label: 'Gefrierender Niesel', icon: 'fa-snowflake', cls: 'icon-snow' };
+      case 61:
+        return isDay
+          ? { label: 'Leichter Regen', icon: 'fa-cloud-sun-rain', cls: 'icon-rain-light' }
+          : { label: 'Leichter Regen', icon: 'fa-cloud-moon-rain', cls: 'icon-rain-light' };
+      case 63:
+        return { label: 'Mäßiger Regen', icon: 'fa-cloud-rain', cls: 'icon-rain' };
+      case 65:
+        return { label: 'Kräftiger Regen', icon: 'fa-cloud-showers-heavy', cls: 'icon-rain-heavy' };
+      case 66:
+      case 67:
+        return { label: 'Gefrierender Regen', icon: 'fa-snowflake', cls: 'icon-snow' };
+      case 71:
+        return { label: 'Leichter Schneefall', icon: 'fa-snowflake', cls: 'icon-snow' };
+      case 73:
+        return { label: 'Mäßiger Schneefall', icon: 'fa-snowflake', cls: 'icon-snow' };
+      case 75:
+        return { label: 'Starker Schneefall', icon: 'fa-snowflake', cls: 'icon-snow' };
+      case 77:
+        return { label: 'Schneegriesel', icon: 'fa-snowflake', cls: 'icon-snow' };
+      case 80:
+        return isDay
+          ? { label: 'Leichte Schauer', icon: 'fa-cloud-sun-rain', cls: 'icon-rain-light' }
+          : { label: 'Leichte Schauer', icon: 'fa-cloud-moon-rain', cls: 'icon-rain-light' };
+      case 81:
+        return { label: 'Regenschauer', icon: 'fa-cloud-rain', cls: 'icon-rain' };
+      case 82:
+        return { label: 'Kräftige Schauer', icon: 'fa-cloud-showers-heavy', cls: 'icon-rain-heavy' };
+      case 85:
+        return { label: 'Schneeschauer', icon: 'fa-snowflake', cls: 'icon-snow' };
+      case 86:
+        return { label: 'Kräftige Schneeschauer', icon: 'fa-snowflake', cls: 'icon-snow' };
+      case 95:
+        return { label: 'Gewitter', icon: 'fa-cloud-bolt', cls: 'icon-storm' };
+      case 96:
+        return { label: 'Gewitter mit Hagel', icon: 'fa-cloud-bolt', cls: 'icon-storm' };
+      case 99:
+        return { label: 'Schweres Gewitter', icon: 'fa-cloud-bolt', cls: 'icon-storm' };
+      default:
+        return { label: 'Wolkig', icon: 'fa-cloud', cls: 'icon-cloud' };
+    }
   }
 
   function getDwdLevel(severity, event, ecGroup) {
@@ -328,6 +610,30 @@
       case 1: return 'Wetterwarnung';
       default: return 'Hinweis';
     }
+  }
+
+  function getDwdLevelColor(lvl) {
+    const light = isLightMode();
+    switch (lvl) {
+      case 50: return light ? '#6b21a8' : '#9e46f8'; // DWD Extreme Hitze (RGB 158, 70, 248)
+      case 4: return light ? '#880e4f' : '#c2185b';  // DWD Extremes Unwetter (RGB 136, 14, 79)
+      case 3: return light ? '#b91c1c' : '#e53935';  // DWD Unwetterwarnung (RGB 229, 57, 53)
+      case 2: return light ? '#c2410c' : '#fb8c00';  // DWD Markantes Wetter (RGB 251, 140, 0)
+      case 1: return light ? '#854d0e' : '#ffeb3b';  // DWD Wetterwarnung (RGB 255, 235, 59)
+      default: return '';
+    }
+  }
+
+  function getHighestDwdWarningColor(warnings) {
+    if (!Array.isArray(warnings) || warnings.length === 0) return '';
+    // Priority order: 4 (Extreme) > 3 (Unwetter) > 50 (Hitze) > 2 (Markant) > 1 (Gelb)
+    const order = [4, 3, 50, 2, 1];
+    for (const lvl of order) {
+      if (warnings.some(w => w.level === lvl)) {
+        return getDwdLevelColor(lvl);
+      }
+    }
+    return getDwdLevelColor(warnings[0].level);
   }
 
   function processDwdFeatures(features) {
@@ -369,10 +675,16 @@
     }
 
     // Deduplicate
+    // Note: DWD issues warnings on both Gemeinde (WARNCELLID) and Landkreis (GC_WARNCELLID) levels.
+    // Their IDENTIFIERs (w.id) differ even for the exact same meteorological warning event.
+    // We deduplicate by event name, level, and normalized start/end times.
     const dedup = [];
     const seen = new Set();
     for (const w of list) {
-      const key = `${w.id}_${w.event}_${w.start}_${w.end}_${w.level}`;
+      const startTime = w.start ? new Date(w.start).getTime() : 0;
+      const endTime = w.end ? new Date(w.end).getTime() : 0;
+      const eventKey = (w.event || w.headline || '').trim().toUpperCase();
+      const key = `${eventKey}_${w.level}_${startTime}_${endTime}`;
       if (!seen.has(key)) {
         seen.add(key);
         dedup.push(w);
@@ -403,12 +715,25 @@
     updateMetricCard('pm10', data?.pm10?.value, 1, 'µg/m³');
     updateMetricCard('pm25', data?.pm25?.value, 1, 'µg/m³');
 
-    // 2. Air Quality Badge
+    // 2. Air Quality Metric Card & Badge (Consolidated US EPA InstantCast)
+    const aqi = calculateConsolidatedAqi(data?.pm25?.value, data?.pm10?.value);
+    updateMetricCard('aqi', aqi.value, 0, 'AQI');
+
     const aqiBadge = document.getElementById('aqi-badge');
     if (aqiBadge) {
-      const aqi = getAirQualityCategory(data?.pm25?.value, data?.pm10?.value);
-      aqiBadge.textContent = aqi.text;
+      aqiBadge.textContent = aqi.label;
       aqiBadge.className = `metric-badge ${aqi.cls}`;
+    }
+
+    const dominantEl = document.getElementById('aqi-dominant-pollutant');
+    if (dominantEl) {
+      if (aqi.dominant === 'PM2.5') {
+        dominantEl.innerHTML = 'Dominant: PM<sub>2.5</sub>';
+      } else if (aqi.dominant === 'PM10') {
+        dominantEl.innerHTML = 'Dominant: PM<sub>10</sub>';
+      } else {
+        dominantEl.textContent = 'US EPA Standard';
+      }
     }
 
     // 3. Status Bar
@@ -474,12 +799,20 @@
     if (numSpan) {
       numSpan.textContent = formatted;
     }
+
+    // Apply dynamic value color as card accent (Variante 2)
+    const dynamicColor = resolveSensorValueColor(idPrefix, val);
+    if (dynamicColor) {
+      el.style.setProperty('--card-accent', dynamicColor);
+    } else {
+      el.style.removeProperty('--card-accent');
+    }
   }
 
   function getStatusClass(status) {
     if (!status || status === 'initial') return 'status-neutral';
     if (status.startsWith('live')) return 'status-live';
-    if (status.includes('backup') || status.includes('cached')) return 'status-backup';
+    if (status.includes('backup')) return 'status-backup';
     return 'status-error';
   }
 
@@ -557,12 +890,248 @@
       <div class="dwd-meta-footer">
         <span>Quelle: Deutscher Wetterdienst (DWD)</span>
         ${standTimeStr ? `<span>• Datenstand: ${escapeHtml(standTimeStr)}</span>` : ''}
-        <span>• <a href="${CONFIG.dwdWarnkarteUrl}" target="_blank" rel="noopener" class="dwd-link">DWD-Warnkarte Hanau <i class="fa-solid fa-arrow-up-right-from-square"></i></a></span>
         <span class="dwd-status-tag">• Status: ${escapeHtml(status)}</span>
       </div>
     `;
 
     container.innerHTML = html;
+
+    // Set warning triangle icon color to match the highest active warning level
+    const warningIcon = document.getElementById('dwd-warning-icon');
+    if (warningIcon) {
+      if (warnings && warnings.length > 0) {
+        warningIcon.style.color = getHighestDwdWarningColor(warnings);
+      } else {
+        warningIcon.style.color = '';
+      }
+    }
+  }
+
+  // --- Render Forecast UI (24-Hour Timeline & 7-Day Trend) ---
+  function renderForecastUI() {
+    const container = document.getElementById('forecast-content');
+    if (!container) return;
+
+    const forecast = state.forecastData;
+    const status = state.forecastStatus;
+
+    if (!forecast) {
+      if (status === 'empty (error)') {
+        container.innerHTML = `
+          <div class="forecast-error">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>
+              <strong>Die Wettervorhersage konnte nicht geladen werden.</strong>
+              <p>Die Schnittstelle zu Open-Meteo (DWD ICON) ist vorübergehend nicht erreichbar.</p>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="forecast-loading">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <div>
+              <strong>Lade DWD ICON Wettervorhersage...</strong>
+              <p>Berechnung des DWD ICON-Modells wird von Open-Meteo abgerufen.</p>
+            </div>
+          </div>
+        `;
+      }
+      return;
+    }
+
+    // 1. Build 24-Hour Hourly Timeline Strip
+    let hourlyItemsHtml = '';
+    const hourlyTimes = forecast.hourly?.time || [];
+    if (hourlyTimes.length > 0) {
+      // Determine current hour ISO in Europe/Berlin
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Berlin',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(now);
+      const getPart = type => parts.find(p => p.type === type)?.value;
+      const currentHourIso = `${getPart('year')}-${getPart('month')}-${getPart('day')}T${getPart('hour')}:00`;
+
+      let startIdx = hourlyTimes.findIndex(t => t >= currentHourIso);
+      if (startIdx === -1) startIdx = 0;
+      const endIdx = Math.min(startIdx + 24, hourlyTimes.length);
+
+      for (let idx = startIdx; idx < endIdx; idx++) {
+        const timeStr = hourlyTimes[idx];
+        const [datePart, hourPart] = timeStr.split('T');
+        const isCurrent = (idx === startIdx);
+        const isMidnight = (hourPart === '00:00');
+        const temp = Math.round(forecast.hourly.temperature_2m[idx]);
+        const code = forecast.hourly.weather_code[idx];
+        const isDay = forecast.hourly.is_day ? forecast.hourly.is_day[idx] : 1;
+        const pop = forecast.hourly.precipitation_probability ? forecast.hourly.precipitation_probability[idx] : 0;
+        const precip = forecast.hourly.precipitation ? forecast.hourly.precipitation[idx] : 0;
+        const info = getWeatherCodeInfo(code, isDay);
+
+        let timeLabel = hourPart;
+        let dateBadgeText = '';
+        if (isCurrent) {
+          timeLabel = 'Jetzt';
+          dateBadgeText = 'Heute';
+        } else if (isMidnight) {
+          const d = new Date(datePart + 'T12:00:00');
+          const weekday = d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
+          dateBadgeText = weekday;
+        }
+
+        const dateBadgeHtml = `<span class="forecast-hourly-date-badge${dateBadgeText ? '' : ' is-empty'}" aria-hidden="${!dateBadgeText}">${dateBadgeText || '&nbsp;'}</span>`;
+
+        let popHtml = '';
+        if (pop > 0) {
+          const precipTitle = precip > 0 ? ` (${formatGermanNumber(precip, 1)} mm)` : '';
+          popHtml = `<span class="forecast-hourly-pop" title="Niederschlagswahrscheinlichkeit: ${pop}%${precipTitle}"><i class="fa-solid fa-droplet"></i> ${pop}%</span>`;
+        } else {
+          popHtml = `<span class="forecast-hourly-pop zero" title="Kein Niederschlag erwartet">-</span>`;
+        }
+
+        hourlyItemsHtml += `
+          <div class="forecast-hourly-item ${isCurrent ? 'is-current' : ''}">
+            ${dateBadgeHtml}
+            <span class="forecast-hourly-time">${timeLabel}</span>
+            <div class="forecast-hourly-icon">
+              <i class="fa-solid ${info.icon} ${info.cls}" title="${escapeHtml(info.label)}"></i>
+            </div>
+            <span class="forecast-hourly-temp">${temp}°</span>
+            ${popHtml}
+          </div>
+        `;
+      }
+    }
+
+    // 2. Build 7-Day Daily Forecast Grid
+    let dailyCardsHtml = '';
+    const daily = forecast.daily || {};
+    const dailyTimes = daily.time || [];
+    const maxTemps = daily.temperature_2m_max || [];
+    const minTemps = daily.temperature_2m_min || [];
+    const weekMin = minTemps.length ? Math.min(...minTemps) : 0;
+    const weekMax = maxTemps.length ? Math.max(...maxTemps) : 1;
+    const totalTempRange = (weekMax - weekMin) || 1;
+
+    for (let dIdx = 0; dIdx < dailyTimes.length; dIdx++) {
+      const dayStr = dailyTimes[dIdx];
+      const d = new Date(dayStr + 'T12:00:00');
+      const isToday = (dIdx === 0);
+      const isTomorrow = (dIdx === 1);
+      const dayLabel = isToday ? 'Heute' : isTomorrow ? 'Morgen' : d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
+      const dateFormatted = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' });
+
+      const code = daily.weather_code[dIdx];
+      const info = getWeatherCodeInfo(code, 1);
+      const maxT = Math.round(maxTemps[dIdx]);
+      const minT = Math.round(minTemps[dIdx]);
+
+      const pop = daily.precipitation_probability_max ? daily.precipitation_probability_max[dIdx] : 0;
+      const precipSum = daily.precipitation_sum ? daily.precipitation_sum[dIdx] : 0;
+      const windGust = daily.wind_gusts_10m_max ? Math.round(daily.wind_gusts_10m_max[dIdx]) : null;
+
+      const sunriseStr = daily.sunrise && daily.sunrise[dIdx] ? daily.sunrise[dIdx].split('T')[1] : '';
+      const sunsetStr = daily.sunset && daily.sunset[dIdx] ? daily.sunset[dIdx].split('T')[1] : '';
+      const sunTooltip = (sunriseStr && sunsetStr) ? `Sonnenaufgang: ${sunriseStr} Uhr • Sonnenuntergang: ${sunsetStr} Uhr` : '';
+
+      // Visual min-max bar range inside week spread
+      const barLeft = Math.max(0, ((minTemps[dIdx] - weekMin) / totalTempRange) * 100);
+      const barWidth = Math.max(10, ((maxTemps[dIdx] - minTemps[dIdx]) / totalTempRange) * 100);
+
+      dailyCardsHtml += `
+        <div class="forecast-daily-card ${isToday ? 'is-today' : ''}" ${sunTooltip ? `title="${escapeHtml(sunTooltip)}"` : ''}>
+          <div class="forecast-daily-header">
+            <span class="forecast-daily-day">${dayLabel}</span>
+            <span class="forecast-daily-date">${dateFormatted}</span>
+          </div>
+          <div class="forecast-daily-icon">
+            <i class="fa-solid ${info.icon} ${info.cls}" title="${escapeHtml(info.label)}"></i>
+          </div>
+          <div class="forecast-daily-condition" title="${escapeHtml(info.label)}">${escapeHtml(info.label)}</div>
+          <div class="forecast-daily-temp-row">
+            <span class="forecast-daily-temp-max" title="Tageshöchstwert">${maxT}°</span>
+            <span class="forecast-daily-temp-min" title="Tiefstwert">${minT}°</span>
+          </div>
+          <div class="forecast-daily-temp-bar-bg" title="Tagesspanne: ${minT}°C bis ${maxT}°C (Wochentrend ${Math.round(weekMin)}° bis ${Math.round(weekMax)}°C)">
+            <div class="forecast-daily-temp-bar-fill" style="left: ${barLeft.toFixed(1)}%; width: ${barWidth.toFixed(1)}%;"></div>
+          </div>
+          <div class="forecast-daily-metrics">
+            <div class="forecast-daily-metric-item pop ${pop === 0 ? 'zero' : ''}" title="Niederschlag: ${pop}% (${formatGermanNumber(precipSum, 1)} mm)">
+              <i class="fa-solid fa-droplet"></i>
+              <span>${pop}%${precipSum > 0 ? ` <small>(${formatGermanNumber(precipSum, 1)} mm)</small>` : ''}</span>
+            </div>
+            <div class="forecast-daily-metric-item ${windGust === null ? 'zero' : ''}" title="${windGust !== null ? `Maximale Windböen: bis ${windGust} km/h` : 'Keine Winddaten'}">
+              <i class="fa-solid fa-wind"></i>
+              <span>${windGust !== null ? `${windGust} km/h` : '--'}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 3. Assemble Full Component HTML
+    const updatedStr = state.lastForecastFetchTime ? formatTimeHHMMSS(state.lastForecastFetchTime) : '--:--:--';
+    const statusText = status.startsWith('live') ? 'live' : status.includes('backup') ? 'backup' : status;
+
+    container.innerHTML = `
+      <div class="forecast-block-header">
+        <div class="forecast-block-title">
+          <i class="fa-regular fa-clock"></i>
+          <span>Nächste 24 Stunden</span>
+        </div>
+        <div class="forecast-scroll-controls" aria-hidden="true">
+          <button id="btn-hourly-left" class="forecast-scroll-btn" type="button" title="Frühere Stunden anzeigen" aria-label="Nach links scrollen">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button id="btn-hourly-right" class="forecast-scroll-btn" type="button" title="Spätere Stunden anzeigen" aria-label="Nach rechts scrollen">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="forecast-hourly-container">
+        <div id="forecast-hourly-strip" class="forecast-hourly-strip">
+          ${hourlyItemsHtml}
+        </div>
+      </div>
+
+      <div class="forecast-block-header" style="margin-top: 1.5rem;">
+        <div class="forecast-block-title">
+          <i class="fa-regular fa-calendar-days"></i>
+          <span>7-Tage-Wettertrend</span>
+        </div>
+      </div>
+
+      <div class="forecast-daily-grid">
+        ${dailyCardsHtml}
+      </div>
+
+      <div class="forecast-meta-footer">
+        <span><i class="fa-solid fa-circle-info"></i> <a href="${CONFIG.dwdIconModelUrl}" target="_blank" rel="noopener" title="Offizielle Modelldokumentation des Deutschen Wetterdienstes (DWD)">Modell: DWD ICON (Gitter 2–7 km)</a> via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>
+        <span>• Stand: ${escapeHtml(updatedStr)} Uhr</span>
+        <span class="forecast-status-tag">• Status: ${escapeHtml(statusText)}</span>
+      </div>
+    `;
+
+    // 4. Attach Hourly Scroll Controls
+    const strip = document.getElementById('forecast-hourly-strip');
+    const btnLeft = document.getElementById('btn-hourly-left');
+    const btnRight = document.getElementById('btn-hourly-right');
+    if (btnLeft && strip) {
+      btnLeft.addEventListener('click', () => {
+        strip.scrollBy({ left: -260, behavior: 'smooth' });
+      });
+    }
+    if (btnRight && strip) {
+      btnRight.addEventListener('click', () => {
+        strip.scrollBy({ left: 260, behavior: 'smooth' });
+      });
+    }
   }
 
   function escapeHtml(str) {
@@ -575,9 +1144,61 @@
       .replace(/'/g, '&#039;');
   }
 
+  // --- Manual Refresh Rate Limiting & Cooldown ---
+  function startManualCooldown(seconds = CONFIG.manualCooldownSec) {
+    const refreshBtn = document.getElementById('btn-refresh');
+    const refreshLabel = document.getElementById('btn-refresh-label');
+    const countdownWrap = document.getElementById('btn-refresh-countdown');
+    if (!refreshBtn) return;
+
+    if (state.cooldownTimerId) {
+      clearInterval(state.cooldownTimerId);
+      state.cooldownTimerId = null;
+    }
+
+    refreshBtn.disabled = true;
+    if (countdownWrap) countdownWrap.style.display = '';
+
+    let remaining = seconds;
+    const updateUi = () => {
+      if (remaining > (seconds - 3)) {
+        if (refreshLabel) refreshLabel.textContent = 'Aktualisiert ✓';
+      } else {
+        if (refreshLabel) refreshLabel.textContent = 'Aktualisieren';
+      }
+      refreshBtn.setAttribute('title', `Gerade aktualisiert. Neuer Abruf in ${remaining}s möglich.`);
+    };
+
+    updateUi();
+
+    state.cooldownTimerId = setInterval(() => {
+      remaining--;
+      if (remaining > 0) {
+        updateUi();
+      } else {
+        clearInterval(state.cooldownTimerId);
+        state.cooldownTimerId = null;
+        refreshBtn.disabled = false;
+        if (refreshLabel) refreshLabel.textContent = 'Aktualisieren';
+        refreshBtn.setAttribute('title', 'Messwerte jetzt neu abfragen (automatischer Abruf alle 90s)');
+      }
+    }, 1000);
+  }
+
   // --- Main Refresh Cycle ---
   async function refreshAll(forceManual = false) {
     if (state.isFetching) return;
+
+    // Rate-limiting check for manual clicks
+    const now = Date.now();
+    if (forceManual) {
+      const elapsed = (now - state.lastManualRefreshTime) / 1000;
+      if (elapsed < CONFIG.manualCooldownSec) {
+        return;
+      }
+      state.lastManualRefreshTime = now;
+    }
+
     state.isFetching = true;
 
     const refreshBtn = document.getElementById('btn-refresh');
@@ -591,10 +1212,11 @@
     }
 
     try {
-      // Parallel fetch for weather and DWD warnings (DWD respects dwdMinInterval unless forceManual)
-      const [weatherRes, dwdRes] = await Promise.allSettled([
+      // Parallel fetch for weather, DWD warnings and forecast
+      const [weatherRes, dwdRes, forecastRes] = await Promise.allSettled([
         fetchWeatherData(),
-        fetchDwdWarnings(forceManual)
+        fetchDwdWarnings(forceManual),
+        fetchForecastData(forceManual)
       ]);
 
       if (weatherRes.status === 'fulfilled' && weatherRes.value) {
@@ -612,8 +1234,19 @@
         state.dwdTimestamp = dwdRes.value.apiTimestamp;
       }
 
+      if (forecastRes.status === 'fulfilled' && forecastRes.value) {
+        if (forecastRes.value.data) {
+          state.forecastData = forecastRes.value.data;
+        }
+        state.forecastStatus = forecastRes.value.status || 'cached';
+        if (forecastRes.value.fetchedAt) {
+          state.lastForecastFetchTime = new Date(forecastRes.value.fetchedAt);
+        }
+      }
+
       renderWeatherUI();
       renderDwdUI();
+      renderForecastUI();
     } catch (e) {
       console.error('Error during weather refresh:', e);
     } finally {
@@ -624,9 +1257,20 @@
 
       if (refreshBtn) {
         refreshBtn.classList.remove('loading');
-        refreshBtn.disabled = false;
-        if (refreshLabel) refreshLabel.textContent = 'Aktualisieren';
-        if (countdownWrap) countdownWrap.style.display = '';
+
+        if (forceManual) {
+          startManualCooldown(CONFIG.manualCooldownSec);
+        } else {
+          // Automatic refresh: only enable if not currently within manual cooldown
+          const elapsed = (Date.now() - state.lastManualRefreshTime) / 1000;
+          if (elapsed >= CONFIG.manualCooldownSec) {
+            refreshBtn.disabled = false;
+            if (refreshLabel) refreshLabel.textContent = 'Aktualisieren';
+            if (countdownWrap) countdownWrap.style.display = '';
+            refreshBtn.setAttribute('title', 'Messwerte jetzt neu abfragen (automatischer Abruf alle 90s)');
+          }
+        }
+
         const countdownEl = document.getElementById('val-countdown');
         if (countdownEl) {
           countdownEl.textContent = `${Math.max(0, state.countdownSec)}s`;
@@ -656,6 +1300,20 @@
   // Handle visibility changes (pause countdown while tab is backgrounded)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
+      const elapsed = (Date.now() - state.lastManualRefreshTime) / 1000;
+      if (elapsed >= CONFIG.manualCooldownSec && !state.isFetching) {
+        if (state.cooldownTimerId) {
+          clearInterval(state.cooldownTimerId);
+          state.cooldownTimerId = null;
+        }
+        const refreshBtn = document.getElementById('btn-refresh');
+        const refreshLabel = document.getElementById('btn-refresh-label');
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          if (refreshLabel) refreshLabel.textContent = 'Aktualisieren';
+          refreshBtn.setAttribute('title', 'Messwerte jetzt neu abfragen (automatischer Abruf alle 90s)');
+        }
+      }
       // If we were away for more than the refresh interval, trigger immediate update
       refreshAll();
     }
@@ -667,14 +1325,31 @@
     try {
       localStorage.removeItem('wk_weather_last_good');
       localStorage.removeItem('wk_dwd_last_good');
+      localStorage.removeItem('wk_cache_v2');
     } catch (e) {}
 
-    // Attach manual refresh button listener
+    // Attach manual refresh button listener with rate limiting
     const refreshBtn = document.getElementById('btn-refresh');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', (e) => {
         e.preventDefault();
+        const elapsed = (Date.now() - state.lastManualRefreshTime) / 1000;
+        if (elapsed < CONFIG.manualCooldownSec) {
+          return;
+        }
         refreshAll(true);
+      });
+    }
+
+    // Listen for theme changes to adapt dynamic accent colors
+    window.addEventListener('themechange', () => {
+      renderWeatherUI();
+      renderForecastUI();
+    });
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+        renderWeatherUI();
+        renderForecastUI();
       });
     }
 

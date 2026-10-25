@@ -30,6 +30,7 @@
       } catch (e) {}
     }
     updateToggleButton(theme);
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
   }
 
   function updateToggleButton(theme) {

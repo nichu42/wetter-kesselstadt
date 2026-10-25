@@ -27,39 +27,39 @@
   <meta property="og:url" content="https://wetter-kesselstadt.de/ueber/">
   <meta property="og:image" content="https://wetter-kesselstadt.de/images/station.jpg">
 
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="apple-touch-icon" href="/images/weather-icon.png">
-  <link rel="stylesheet" href="/fontawesome/all.min.css">
-  <link rel="stylesheet" href="/style.css?v=2.1">
+  <link rel="icon" type="image/x-icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../images/weather-icon.png">
+  <link rel="stylesheet" href="../fontawesome/all.min.css">
+  <link rel="stylesheet" href="../style.css?v=2.6">
 </head>
 <body>
   <div class="container">
     <!-- Header -->
     <header class="site-header">
       <div class="glass-panel header-top">
-        <a href="/" class="brand-wrapper" aria-label="Wetter Kesselstadt Startseite">
-          <div class="brand-icon-wrapper">
-            <img src="/images/weather-icon.png" alt="Wetter-Symbol" width="32" height="32">
-          </div>
-          <div>
-            <div class="brand-title">Wetter <span>Kesselstadt</span></div>
-            <div class="brand-subtitle">
+        <div class="brand-wrapper">
+          <a href="../index.html" class="brand-icon-wrapper" aria-label="Wetter Kesselstadt Startseite">
+            <img src="../images/weather-icon.png" alt="Wetter-Symbol" width="32" height="32">
+          </a>
+          <div class="brand-text">
+            <a href="../index.html" class="brand-title" aria-label="Wetter Kesselstadt Startseite">Wetter <span>Kesselstadt</span></a>
+            <a href="index.html" class="brand-subtitle" title="Über die Station">
               <span>Hanau am Main</span>
               <span class="badge-dot"></span>
               <span>106 m NHN</span>
               <span class="badge-dot"></span>
               <span>senseBox</span>
-            </div>
+            </a>
           </div>
-        </a>
+        </div>
 
         <!-- Header Actions: Navigation & Theme Toggle -->
         <div class="header-actions">
           <nav class="main-nav" aria-label="Hauptnavigation">
-            <a href="/" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Aktuell</a>
-            <a href="/ueber/" class="nav-link active" aria-current="page"><i class="fa-solid fa-circle-info"></i> Über die Station</a>
-            <a href="/links/" class="nav-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> Links</a>
-            <a href="/impressum/" class="nav-link"><i class="fa-solid fa-scale-balanced"></i> Impressum</a>
+            <a href="../index.html" class="nav-link"><i class="fa-solid fa-gauge-high"></i> Aktuell</a>
+            <a href="index.html" class="nav-link active" aria-current="page"><i class="fa-solid fa-circle-info"></i> Über die Station</a>
+            <a href="../links/index.html" class="nav-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> Links</a>
+            <a href="../impressum/index.html" class="nav-link"><i class="fa-solid fa-scale-balanced"></i> Impressum</a>
           </nav>
 
           <button id="theme-toggle" class="theme-toggle-btn" type="button" aria-label="Design wechseln" title="Design wechseln (Dunkel / Hell)">
@@ -93,7 +93,7 @@
           </div>
 
           <figure class="station-photo-wrapper">
-            <img src="/images/station.jpg" alt="Wetterstation Kesselstadt Außenmontage" width="600" height="450" loading="lazy">
+            <img src="../images/station.jpg" alt="Wetterstation Kesselstadt Außenmontage" width="600" height="450" loading="lazy">
             <figcaption class="photo-caption">
               Die Wetterstation Kesselstadt im aktiv belüfteten Holzgehäuse (Vollschattenmontage).
             </figcaption>
@@ -145,13 +145,18 @@
           <h2 class="section-h2"><i class="fa-solid fa-server"></i> Status-Angaben &amp; Ausfallsicherheit</h2>
           <div class="text-prose">
             <p>
-              Um die Server der gemeinnützigen openSenseMap zu schonen und gleichzeitig Ausfallsicherheit zu garantieren, fragt diese Website die Werte in einem schonenden Intervall von 90 Sekunden ab:
+              Um maximale Ausfallsicherheit, schnelle Ladezeiten und vollen Datenschutz (DSGVO) zu gewährleisten, setzt diese Website auf eine zweistufige Caching-Architektur:
+            </p>
+            <p>
+              Serverseitig werden Daten am europäischen CDN-Edge zwischengespeichert (Sensoren für 60 Sekunden, Warnungen für 90 Sekunden, Vorhersagen für 30 Minuten). Dadurch werden die gemeinnützigen Server von openSenseMap entlastet und kurze Upstream-Störungen durch das <em>Stale-If-Error</em>-Verfahren unbemerkt abgefangen. Im Browser aktualisiert sich die Anzeige automatisch alle 90 Sekunden.
+            </p>
+            <p>
+              Die Status-Pille in der Kopfzeile des Dashboards (<em>Datenstatus</em>) signalisiert den aktuellen Zustand der Verbindung:
             </p>
             <ul class="bullet-list">
-              <li><strong>live:</strong> Die Messwerte wurden soeben frisch und direkt von der openSenseMap-Schnittstelle geladen.</li>
-              <li><strong>live (after retry):</strong> Ein erster Ladeversuch scheiterte kurzzeitig, die sofortige Wiederholung war erfolgreich.</li>
-              <li><strong>backup (letzter Stand):</strong> Die Schnittstelle antwortet kurzzeitig nicht. Es wird der zuletzt im Arbeitsspeicher gehaltene Messwert der aktuellen Browsersitzung angezeigt.</li>
-              <li><strong>offline:</strong> Die externe Schnittstelle ist nicht erreichbar und es liegen noch keine Messwerte vor.</li>
+              <li><strong>live (grün):</strong> Die Messwerte wurden erfolgreich abgerufen und spiegeln den aktuellen Datenstand der Station wider.</li>
+              <li><strong>backup (letzter Stand) (orange):</strong> Die Schnittstelle antwortet vorübergehend nicht. Die zuletzt im flüchtigen Arbeitsspeicher (RAM) gehaltenen Messwerte der laufenden Sitzung bleiben auf dem Bildschirm erhalten, während der Browser automatisch alle 10 Sekunden einen Neuversuch startet.</li>
+              <li><strong>offline (rot):</strong> Die externe Schnittstelle ist nicht erreichbar und für die aktuelle Sitzung liegen noch keine Messwerte vor (z. B. beim Erstaufruf während einer Störung). Sobald die Verbindung wieder steht, aktualisiert sich die Anzeige automatisch.</li>
             </ul>
           </div>
         </section>
@@ -165,6 +170,19 @@
             </p>
             <p>
               Abgefragt werden gezielt die Warngebiete für die <strong>Stadt Hanau</strong> (Gemeindewarnzelle <code>806435014</code>) sowie den übergeordneten <strong>Main-Kinzig-Kreis</strong> (Kreiswarnzelle <code>106435000</code>). Dadurch werden sowohl lokale Unwetter (z.B. Starkregen, Gewitter) als auch großräumige Wetterlagen (Sturm, Hitze, Frost) präzise und amtlich erfasst.
+            </p>
+          </div>
+        </section>
+
+        <!-- Section: Wettervorhersage & DWD ICON Modell -->
+        <section class="content-section">
+          <h2 class="section-h2"><i class="fa-solid fa-chart-column"></i> Wettervorhersage &amp; DWD-ICON-Modell (Open-Meteo)</h2>
+          <div class="text-prose">
+            <p>
+              Ergänzend zu den Echtzeit-Messwerten unserer Kesselstädter Station zeigt das Dashboard eine stündliche 24-Stunden-Prognose sowie einen 7-Tage-Wettertrend.
+            </p>
+            <p>
+              Als Datenbasis dient das hochauflösende <strong>ICON-Modell des Deutschen Wetterdienstes</strong> (DWD Regionalmodell ICON-D2 mit 2,2 km Gitterweite sowie ICON-EU). Die numerischen Modelldaten werden über die Open-Source-Wetter-API von <strong><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></strong> punktgenau für die Koordinaten Hanau-Kesselstadt (50,13° N, 8,89° O) bezogen und serverseitig alle 30 Minuten aktualisiert.
             </p>
           </div>
         </section>
@@ -219,20 +237,20 @@
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="footer-copy">
-          <span>&copy; Wetterstation Hanau-Kesselstadt.</span>
+          <span>&copy; Nicolai Rödiger</span>
           <span>Alle Angaben ohne Gewähr.</span>
         </div>
         <nav class="footer-nav" aria-label="Fussbereich-Navigation">
-          <a href="/">Aktuell</a>
-          <a href="/ueber/" class="active">Über die Station</a>
-          <a href="/links/">Links</a>
-          <a href="/impressum/">Impressum &amp; Datenschutz</a>
+          <a href="../index.html">Aktuell</a>
+          <a href="index.html" class="active">Über die Station</a>
+          <a href="../links/index.html">Links</a>
+          <a href="../impressum/index.html">Impressum &amp; Datenschutz</a>
         </nav>
       </div>
     </footer>
   </div>
 
   <!-- Theme Script -->
-  <script src="/theme.js?v=2.1" defer></script>
+  <script src="../theme.js?v=2.2" defer></script>
 </body>
 </html>
