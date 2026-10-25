@@ -133,4 +133,25 @@ BunnySDK.net.http.servePullZone({ url: "https://wetter-kesselstadt.b-cdn.net" })
         headers: { "Content-Type": "application/json" }
       });
     }
+  })
+  .onClientResponse(async (ctx) => {
+    const res = ctx.response;
+    const headers = new Headers(res.headers);
+
+    // Apply security hardening headers site-wide (both static assets and API)
+    headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.set("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=()");
+    headers.set(
+      "Content-Security-Policy",
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://wetter-kesselstadt.de; connect-src 'self'; base-uri 'self'; form-action 'self';"
+    );
+
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers
+    });
   });
