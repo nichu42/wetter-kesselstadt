@@ -4,7 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
-  deploy:
+  deploy-site:
+    name: Deploy Static Site to Bunny Storage
     uses: nichu42/shared-workflows/.github/workflows/deploy-bunny.yml@v1
     with:
       source_dir: .
@@ -15,3 +16,16 @@ jobs:
       S3_PASSWORD: ${{ secrets.S3_PASSWORD }}
       BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
       BUNNY_PULL_ZONE_ID: ${{ secrets.BUNNY_PULL_ZONE_ID }}
+
+  deploy-edge-script:
+    name: Deploy Bunny Edge Script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Bunny Edge Scripting
+        uses: BunnyWay/actions/deploy-script@main
+        with:
+          script_id: ${{ secrets.BUNNY_SCRIPT_ID }}
+          deploy_key: ${{ secrets.BUNNY_DEPLOY_KEY }}
+          file: "bunny/edge-script.js"
