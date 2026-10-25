@@ -19,7 +19,7 @@
  * 4. Enable "Run script before cache" in Pull Zone settings
  */
 
-import * as BunnySDK from "@bunny.net/edgescript-sdk";
+import * as BunnySDK from "https://esm.sh/@bunny.net/edgescript-sdk@0.13.0";
 
 const UPSTREAM = {
   "/api/sensors": {
