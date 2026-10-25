@@ -42,95 +42,132 @@ const UPSTREAM = {
 
 BunnySDK.net.http.servePullZone({ url: "https://wetter-kesselstadt.b-cdn.net" })
   .onClientRequest(async (ctx) => {
-    const url = new URL(ctx.request.url);
-    const route = UPSTREAM[url.pathname];
-
-    // Non-API paths pass through to Bunny Storage (static HTML, CSS, JS)
-    if (!route) {
-      return ctx.request;
-    }
-
-    // 1. Security: Only GET and HEAD requests are accepted
-    if (ctx.request.method !== "GET" && ctx.request.method !== "HEAD") {
-      return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
-        status: 405,
-        headers: { "Content-Type": "application/json" }
-      });
-    }
-
-    // 2. Anti-Abuse / Hotlink Protection:
-    // Check Sec-Fetch-Site: If present, reject cross-site requests
-    const secFetchSite = ctx.request.headers.get("sec-fetch-site");
-    if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
-      return new Response(JSON.stringify({ error: "Forbidden: Cross-site requests blocked" }), {
-        status: 403,
-        headers: { "Content-Type": "application/json" }
-      });
-    }
-
-    // 3. Edge Cache lookup & TTL check
-    const cache = await caches.open("weather-cache-v1");
-    const cacheKey = new Request(url.toString(), { method: "GET" });
-    const cachedResponse = await cache.match(cacheKey);
-
-    if (cachedResponse) {
-      const cachedAt = parseInt(cachedResponse.headers.get("X-Edge-Cached-At") || "0", 10);
-      const ageSec = Math.round((Date.now() - cachedAt) / 1000);
-
-      // Cache HIT: within TTL
-      if (ageSec < route.ttl) {
-        const headers = new Headers(cachedResponse.headers);
-        headers.set("X-Edge-Cache", "HIT");
-        headers.set("X-Edge-Age-Seconds", ageSec.toString());
-        return new Response(cachedResponse.body, {
-          status: 200,
-          headers
-        });
-      }
-    }
-
-    // 4. Fetch fresh data from upstream API
     try {
-      const upstreamRes = await fetch(route.url, {
-        headers: {
-          "Accept": "application/json",
-          "User-Agent": "Wetter-Kesselstadt-Edge/1.0"
-        }
-      });
+      const url = new URL(ctx.request.url);
+      const route = UPSTREAM[url.pathname];
 
-      if (!upstreamRes.ok) {
-        throw new Error(`Upstream returned HTTP ${upstreamRes.status}`);
+      // Non-API paths pass through to Bunny Storage (static HTML, CSS, JS)
+      if (!route) {
+        return ctx.request;
       }
 
-      const bodyData = await upstreamRes.arrayBuffer();
-      const responseToCache = new Response(bodyData, {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": `public, max-age=${route.ttl}, s-maxage=${route.ttl}`,
-          "X-Edge-Cache": "MISS",
-          "X-Edge-Cached-At": Date.now().toString()
-        }
-      });
-
-      // Cache asynchronously without blocking response to client
-      Bunny.v1.waitUntil(cache.put(cacheKey, responseToCache.clone()));
-
-      return responseToCache;
-    } catch (e) {
-      // 5. Stale-If-Error fallback: If upstream is down, serve cached data if available
-      if (cachedResponse) {
-        const headers = new Headers(cachedResponse.headers);
-        headers.set("X-Edge-Cache", "STALE");
-        headers.set("X-Edge-Warning", "Upstream offline, serving stale cached data");
-        return new Response(cachedResponse.body, {
-          status: 200,
-          headers
+      // 1. Security: Only GET and HEAD requests are accepted
+      if (ctx.request.method !== "GET" && ctx.request.method !== "HEAD") {
+        return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
+          status: 405,
+          headers: { "Content-Type": "application/json" }
         });
       }
 
-      return new Response(JSON.stringify({ error: "Upstream service temporarily unavailable", details: e.message }), {
-        status: 502,
+      // 2. Anti-Abuse / Hotlink Protection:
+      // Check Sec-Fetch-Site: If present, reject cross-site requests
+      const secFetchSite = ctx.request.headers.get("sec-fetch-site");
+      if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+        return new Response(JSON.stringify({ error: "Forbidden: Cross-site requests blocked" }), {
+          status: 403,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+
+      // 3. Edge Cache lookup & TTL check
+      let cachedResponse = null;
+      let cache = null;
+      let cacheKey = null;
+
+      try {
+        if (typeof caches !== "undefined" && caches.default) {
+          cache = caches.default;
+        } else if (typeof caches !== "undefined" && typeof caches.open === "function") {
+          cache = await caches.open("weather-cache-v1");
+        }
+        if (cache) {
+          cacheKey = new Request(url.toString(), { method: "GET" });
+          cachedResponse = await cache.match(cacheKey);
+        }
+      } catch (cacheLookupErr) {
+        console.error("Cache lookup error:", cacheLookupErr);
+      }
+
+      if (cachedResponse) {
+        const cachedAt = parseInt(cachedResponse.headers.get("X-Edge-Cached-At") || "0", 10);
+        const ageSec = Math.round((Date.now() - cachedAt) / 1000);
+
+        // Cache HIT: within TTL
+        if (ageSec < route.ttl) {
+          const headers = new Headers(cachedResponse.headers);
+          headers.set("X-Edge-Cache", "HIT");
+          headers.set("X-Edge-Age-Seconds", ageSec.toString());
+          return new Response(cachedResponse.body, {
+            status: 200,
+            headers
+          });
+        }
+      }
+
+      // 4. Fetch fresh data from upstream API
+      try {
+        const upstreamRes = await fetch(route.url, {
+          headers: {
+            "Accept": "application/json",
+            "User-Agent": "Wetter-Kesselstadt-Edge/1.0"
+          }
+        });
+
+        if (!upstreamRes.ok) {
+          throw new Error(`Upstream returned HTTP ${upstreamRes.status}`);
+        }
+
+        const bodyData = await upstreamRes.arrayBuffer();
+        const responseToCache = new Response(bodyData, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": `public, max-age=${route.ttl}, s-maxage=${route.ttl}`,
+            "X-Edge-Cache": "MISS",
+            "X-Edge-Cached-At": Date.now().toString()
+          }
+        });
+
+        // Cache asynchronously if cache API and waitUntil available
+        if (cache && cacheKey) {
+          try {
+            const putPromise = cache.put(cacheKey, responseToCache.clone());
+            if (typeof Bunny !== "undefined" && Bunny.v1 && typeof Bunny.v1.waitUntil === "function") {
+              Bunny.v1.waitUntil(putPromise);
+            } else {
+              await putPromise;
+            }
+          } catch (cachePutErr) {
+            console.error("Cache put error:", cachePutErr);
+          }
+        }
+
+        return responseToCache;
+      } catch (e) {
+        // 5. Stale-If-Error fallback: If upstream is down, serve cached data if available
+        if (cachedResponse) {
+          const headers = new Headers(cachedResponse.headers);
+          headers.set("X-Edge-Cache", "STALE");
+          headers.set("X-Edge-Warning", "Upstream offline, serving stale cached data");
+          return new Response(cachedResponse.body, {
+            status: 200,
+            headers
+          });
+        }
+
+        return new Response(JSON.stringify({ error: "Upstream service temporarily unavailable", details: e.message }), {
+          status: 502,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+    } catch (topLevelErr) {
+      // Catch any unexpected error and return diagnostic JSON instead of crashing with 500
+      return new Response(JSON.stringify({
+        error: "Edge Middleware Exception",
+        message: topLevelErr.message,
+        stack: topLevelErr.stack
+      }), {
+        status: 500,
         headers: { "Content-Type": "application/json" }
       });
     }
