@@ -1,8 +1,8 @@
 {
-  "name": "Wetter Kesselstadt",
+  "name": "Wetter Hanau (Kesselstadt)",
   "short_name": "KesselWetter",
   "id": "/",
-  "description": "Private Wetterstation in Hanau-Kesselstadt mit Live-Messwerten, amtlichen DWD-Warnungen und ICON-Vorhersage",
+  "description": "Private Wetterstation im Hanauer Ortsteil Kesselstadt: Live-Wetter für Hanau, DWD-Vorhersage und Wetterwarnungen",
   "start_url": "/",
   "lang": "de-DE",
   "categories": ["weather", "utilities"],

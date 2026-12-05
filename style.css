@@ -462,6 +462,8 @@ body::after {
 .main-nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
   gap: 0.35rem;
 }
 
@@ -1024,6 +1026,8 @@ body::after {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
@@ -1189,6 +1193,7 @@ body::after {
   gap: 0.6rem;
   flex-wrap: wrap;
   align-items: center;
+  overflow-wrap: anywhere;
 }
 
 .dwd-meta-footer a {
@@ -1740,6 +1745,7 @@ body::after {
   align-items: center;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-color);
+  overflow-wrap: anywhere;
 }
 
 .forecast-meta-footer a {
@@ -2111,6 +2117,8 @@ body::after {
   .header-actions {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
   }
 
   .main-nav {
@@ -2205,5 +2213,142 @@ body::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   SEO: Brand Sub, Hero, Content & FAQ (targets "Wetter Hanau")
+   ========================================================================== */
+.brand-sub {
+  font-weight: 400;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+.brand-title-wrap {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* SEO hero with the page H1 */
+.seo-hero {
+  margin-bottom: 1.5rem;
+  border-left: 4px solid var(--accent-sky);
+}
+
+.seo-hero-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.6rem;
+  line-height: 1.3;
+}
+
+.seo-hero-intro {
+  font-size: 0.98rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  margin: 0;
+}
+
+.seo-hero-intro a {
+  color: var(--accent-sky);
+  text-decoration: none;
+}
+
+.seo-hero-intro a:hover {
+  text-decoration: underline;
+}
+
+/* Crawlable SEO content block */
+.seo-content {
+  margin-bottom: 2rem;
+}
+
+.seo-content .section-title {
+  margin-bottom: 1rem;
+}
+
+.seo-content .text-prose h3 {
+  margin-top: 1.4rem;
+}
+
+.seo-content a {
+  color: var(--accent-sky);
+}
+
+/* FAQ accordion */
+.seo-faq {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.seo-faq-item {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--dwd-item-bg);
+  overflow: hidden;
+}
+
+.seo-faq-item summary {
+  cursor: pointer;
+  padding: 0.8rem 1rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.seo-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.seo-faq-item summary::before {
+  content: "+";
+  color: var(--accent-sky);
+  font-weight: 700;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.seo-faq-item[open] summary::before {
+  content: "–";
+}
+
+.seo-faq-item summary:hover {
+  color: var(--accent-sky);
+}
+
+.seo-faq-item div {
+  padding: 0 1rem 1rem;
+}
+
+.seo-faq-item p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .seo-hero-title {
+    font-size: 1.25rem;
+  }
+}
+
+/* Larger touch targets on touch devices */
+@media (hover: none), (pointer: coarse) {
+  .forecast-scroll-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 0.9rem;
   }
 }
