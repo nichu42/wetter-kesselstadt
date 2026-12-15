@@ -10,7 +10,7 @@ permissions:
 jobs:
   deploy-site:
     name: Deploy Static Site to Bunny Storage
-    uses: nichu42/shared-workflows/.github/workflows/deploy-bunny.yml@v1
+    uses: nichu42/shared-workflows/.github/workflows/deploy-bunny.yml@v3
     with:
       source_dir: .
       cdn_domain: wetter-kesselstadt.de
