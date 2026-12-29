@@ -19,6 +19,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = __dirname;
 const PORT = parseInt(process.env.PORT, 10) || 8080;
+const HOST = process.env.HOST || '127.0.0.1';
 
 // Upstream configurations matching the production Bunny Edge Script
 const UPSTREAM = {
@@ -43,6 +44,9 @@ const UPSTREAM = {
     label: 'Open-Meteo DWD ICON'
   }
 };
+
+// CSP mirroring bunny/edge-script.js (minus upgrade-insecure-requests, which would break http://localhost)
+const CSP_HEADER = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://wetter-kesselstadt.de; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 // MIME Types dictionary
 const MIME_TYPES = {
@@ -184,10 +188,37 @@ async function handleApiRequest(req, res, pathname) {
 /**
  * Handle static files simulating Bunny Storage
  */
+function isInsideRoot(filePath) {
+  return filePath === ROOT_DIR || filePath.startsWith(ROOT_DIR + path.sep);
+}
+
+function hasDotfileSegment(filePath) {
+  return path.relative(ROOT_DIR, filePath).split(path.sep)
+    .some(segment => segment.length > 1 && segment.startsWith('.'));
+}
+
 function handleStaticFile(req, res, pathname) {
-  // Prevent directory traversal attacks
-  const safePath = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[\/\\])+/, '');
-  let filePath = path.join(ROOT_DIR, safePath);
+  // Malformed percent-encoding (e.g. GET /%) must not crash the server.
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('400 - Bad Request');
+  }
+  if (decoded.includes('\0')) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('400 - Bad Request');
+  }
+
+  // Contain the request inside the repo root; deny dotfiles/dirs (.git, .github, .env, ...)
+  const resolved = path.resolve(ROOT_DIR, '.' + path.sep + decoded.replace(/\\/g, '/'));
+  if (!isInsideRoot(resolved) || hasDotfileSegment(resolved)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('403 - Forbidden');
+  }
+
+  let filePath = resolved;
 
   // If requesting a directory or root, look for index.html
   if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
@@ -201,11 +232,17 @@ function handleStaticFile(req, res, pathname) {
     }
   }
 
+  // Re-check after clean-URL fallbacks, before serving anything.
+  if (!isInsideRoot(filePath) || hasDotfileSegment(filePath)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('403 - Forbidden');
+  }
+
   if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
-    res.writeHead(200, { 'Content-Type': contentType });
+    res.writeHead(200, { 'Content-Type': contentType, 'Content-Security-Policy': CSP_HEADER });
     fs.createReadStream(filePath).pipe(res);
   } else {
     res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -215,17 +252,25 @@ function handleStaticFile(req, res, pathname) {
 
 // HTTP Server
 const server = http.createServer((req, res) => {
-  const parsedUrl = new URL(req.url, `http://localhost:${PORT}`);
-  const pathname = parsedUrl.pathname;
+  try {
+    const parsedUrl = new URL(req.url, `http://${HOST}:${PORT}`);
+    const pathname = parsedUrl.pathname;
 
-  if (pathname.startsWith('/api/')) {
-    handleApiRequest(req, res, pathname);
-  } else {
-    handleStaticFile(req, res, pathname);
+    if (pathname.startsWith('/api/')) {
+      handleApiRequest(req, res, pathname);
+    } else {
+      handleStaticFile(req, res, pathname);
+    }
+  } catch (err) {
+    console.error(`[${timestamp()}] [ERROR] ${req.method} ${req.url}: ${err.message}`);
+    if (!res.headersSent) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    }
+    res.end('500 - Internal Server Error');
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log(`
 ${c.bold}===================================================================${c.reset}
   ${c.cyan}${c.bold}Wetter Kesselstadt - Lokaler Dev-Server & Bunny Simulator${c.reset}

@@ -677,11 +677,15 @@ body::after {
   border-radius: var(--radius-sm);
   padding: 0.85rem 1.25rem;
   margin-bottom: 1.5rem;
-  display: flex;
+  display: none;
   align-items: flex-start;
   gap: 0.75rem;
   color: var(--notice-banner-text);
   font-size: 0.9rem;
+}
+
+.notice-banner.is-visible {
+  display: flex;
 }
 
 .notice-banner i {
@@ -1031,6 +1035,10 @@ body::after {
   margin-bottom: 1rem;
 }
 
+.section-header--compact {
+  margin-bottom: 0.6rem;
+}
+
 .section-title {
   font-size: 1.15rem;
   font-weight: 700;
@@ -1038,6 +1046,10 @@ body::after {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+}
+
+.section-title--sm {
+  font-size: 1.05rem;
 }
 
 .section-title i {
@@ -1234,6 +1246,10 @@ body::after {
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
+.forecast-model-badge .fa-arrow-up-right-from-square {
+  font-size: 0.7em;
+}
+
 .forecast-model-badge:hover {
   background: rgba(56, 189, 248, 0.22);
   border-color: rgba(56, 189, 248, 0.55);
@@ -1304,6 +1320,10 @@ body::after {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 0.75rem;
+}
+
+.forecast-block-header--spaced {
+  margin-top: 1.5rem;
 }
 
 .forecast-block-title {
@@ -1775,6 +1795,13 @@ body::after {
   margin-bottom: 2rem;
 }
 
+.info-card-text {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 1rem;
+}
+
 .boxviewer-card {
   display: flex;
   gap: 1.25rem;
@@ -1883,6 +1910,20 @@ body::after {
 .section-h2 i {
   color: var(--accent-sky);
   font-size: 1.1rem;
+}
+
+.section-h2--spaced {
+  margin-top: 1.75rem;
+}
+
+.content-divider {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  margin: 2rem 0;
+}
+
+.text-muted {
+  color: var(--text-muted);
 }
 
 .section-h3 {

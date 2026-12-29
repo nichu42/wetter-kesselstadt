@@ -10,7 +10,7 @@ permissions:
 jobs:
   deploy-site:
     name: Deploy Static Site to Bunny Storage
-    uses: nichu42/shared-workflows/.github/workflows/deploy-bunny.yml@v4
+    uses: nichu42/shared-workflows/.github/workflows/deploy-bunny.yml@46b210f511dea41dacd2e2a07f0fb95ba9a24f82 # v4
     with:
       source_dir: .
       cdn_domain: wetter-kesselstadt.de
@@ -25,10 +25,10 @@ jobs:
     name: Deploy Bunny Edge Script
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Deploy to Bunny Edge Scripting
-        uses: BunnyWay/actions/deploy-script@main
+        uses: BunnyWay/actions/deploy-script@931a74b9c45ea9f9f01435fbbf1649830e67d3b3 # main
         with:
           script_id: ${{ secrets.BUNNY_SCRIPT_ID }}
           deploy_key: ${{ secrets.BUNNY_DEPLOY_KEY }}

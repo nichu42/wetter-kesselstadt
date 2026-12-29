@@ -148,7 +148,7 @@ BunnySDK.net.http.servePullZone({ url: "https://wetter-kesselstadt.b-cdn.net" })
     headers.set("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=()");
     headers.set(
       "Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://wetter-kesselstadt.de; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;"
+      "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://wetter-kesselstadt.de; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;"
     );
 
     return new Response(res.body, {
