@@ -30,18 +30,7 @@
   <link rel="preload" href="fonts/Ubuntu-Bold.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- Instant Theme Initializer (prevents FOUC) -->
-  <script>
-    (function(){
-      const t = localStorage.getItem('wk_theme');
-      if (t === 'light' || t === 'dark') {
-        document.documentElement.setAttribute('data-theme', t);
-      } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-        document.documentElement.setAttribute('data-theme', 'light');
-      } else {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      }
-    })();
-  </script>
+  <script src="theme-init.js?v=1"></script>
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:title" content="Wetter Hanau (Kesselstadt) live – Vorhersage & Warnungen">
@@ -206,7 +195,7 @@
   <link rel="apple-touch-icon" href="images/weather-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="fontawesome/all.min.css">
-  <link rel="stylesheet" href="style.css?v=2.7">
+  <link rel="stylesheet" href="style.css?v=2.8">
 </head>
 <body>
   <div class="container">
@@ -278,7 +267,7 @@
       </section>
 
       <!-- Upstream Notice Banner (Displayed when openSenseMap API is offline/unreachable) -->
-      <div id="upstream-notice" class="notice-banner" style="display: none;" role="alert">
+      <div id="upstream-notice" class="notice-banner" role="alert">
         <i class="fa-solid fa-circle-exclamation"></i>
         <div class="notice-text">
           Die OpenSenseMap-Schnittstelle ist derzeit nicht erreichbar. Sobald die Verbindung wiederhergestellt ist, aktualisiert sich die Anzeige automatisch.
@@ -491,7 +480,7 @@
           </h2>
           <div class="forecast-header-meta">
             <a href="https://www.dwd.de/DE/forschung/wettervorhersage/num_modellierung/01_num_vorhersagemodelle/regionalmodell_icon_d2.html" target="_blank" rel="noopener" class="forecast-model-badge" title="DWD-Forschungsinformationen zum Regionalmodell ICON-D2">
-              <i class="fa-solid fa-satellite-dish"></i> <span>DWD ICON Modell</span> <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.7em;"></i>
+              <i class="fa-solid fa-satellite-dish"></i> <span>DWD ICON Modell</span> <i class="fa-solid fa-arrow-up-right-from-square"></i>
             </a>
           </div>
         </div>
@@ -588,13 +577,13 @@
       <section class="info-cards-grid">
         <!-- OpenSenseMap & Citizen Science -->
         <article class="glass-panel">
-          <div class="section-header" style="margin-bottom: 0.6rem;">
-            <h3 class="section-title" style="font-size: 1.05rem;">
+          <div class="section-header section-header--compact">
+            <h3 class="section-title section-title--sm">
               <i class="fa-solid fa-tower-broadcast"></i>
               <span>Freie Umweltdaten &amp; Verlauf</span>
             </h3>
           </div>
-          <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1rem;">
+          <p class="info-card-text">
             Neue Werte werden automatisch alle 90 Sekunden von der openSenseMap abgerufen. Vergangene Messwerte und Langzeitgraphen stehen dort frei zur Verfügung.
           </p>
           <div class="links-cta">
@@ -652,6 +641,6 @@
 
   <!-- Scripts -->
   <script src="theme.js?v=2.2" defer></script>
-  <script src="weather.js?v=2.6" defer></script>
+  <script src="weather.js?v=2.7" defer></script>
 </body>
 </html>

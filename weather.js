@@ -102,6 +102,35 @@
     return typeof n === 'number' && !isNaN(n) && isFinite(n);
   }
 
+  // Upstream forecast values are untrusted: coerce to a finite number or null
+  // before interpolating them into innerHTML (never interpolate raw strings).
+  function toFiniteNumber(val) {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+    if (typeof val === 'string' && val.trim() !== '') {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : null;
+    }
+    return null;
+  }
+
+  function toPercent(val) {
+    const n = toFiniteNumber(val);
+    if (n === null) return 0;
+    return Math.round(Math.min(100, Math.max(0, n)));
+  }
+
+  function toRoundedOrNull(val) {
+    const n = toFiniteNumber(val);
+    return n === null ? null : Math.round(n);
+  }
+
+  // Accepts only a leading HH:MM time part; anything else yields ''.
+  function toTimeHHMM(str) {
+    if (typeof str !== 'string') return '';
+    const m = str.match(/^(\d{2}):(\d{2})/);
+    return m ? `${m[1]}:${m[2]}` : '';
+  }
+
   // --- US EPA AQI InstantCast & Sensor Synthesis (matches BoxViewer implementation) ---
   function interpolateAqi(c, cLow, cHigh, iLow, iHigh) {
     return ((iHigh - iLow) / (cHigh - cLow)) * (c - cLow) + iLow;
@@ -765,19 +794,19 @@
     const outageBanner = document.getElementById('upstream-notice');
     if (outageBanner) {
       if (weatherStatus === 'offline' || weatherStatus === 'empty (error)') {
-        outageBanner.style.display = 'flex';
+        outageBanner.classList.add('is-visible');
         const msg = outageBanner.querySelector('.notice-text');
         if (msg) {
           msg.textContent = 'Die OpenSenseMap-Schnittstelle ist derzeit nicht erreichbar. Sobald die Verbindung wiederhergestellt ist, werden die aktuellen Messwerte automatisch geladen.';
         }
       } else if (weatherStatus.includes('backup')) {
-        outageBanner.style.display = 'flex';
+        outageBanner.classList.add('is-visible');
         const msg = outageBanner.querySelector('.notice-text');
         if (msg) {
           msg.textContent = 'Die OpenSenseMap-Schnittstelle antwortet vorübergehend nicht. Angezeigt werden die zuletzt im Arbeitsspeicher gehaltenen Messwerte.';
         }
       } else {
-        outageBanner.style.display = 'none';
+        outageBanner.classList.remove('is-visible');
       }
     }
 
@@ -962,29 +991,31 @@
       const endIdx = Math.min(startIdx + 24, hourlyTimes.length);
 
       for (let idx = startIdx; idx < endIdx; idx++) {
-        const timeStr = hourlyTimes[idx];
-        const [datePart, hourPart] = timeStr.split('T');
+        const timeStr = typeof hourlyTimes[idx] === 'string' ? hourlyTimes[idx] : '';
+        const [datePart, hourPartRaw] = timeStr.split('T');
+        const hourPart = toTimeHHMM(hourPartRaw);
         const isCurrent = (idx === startIdx);
         const isMidnight = (hourPart === '00:00');
-        const temp = Math.round(forecast.hourly.temperature_2m[idx]);
-        const code = forecast.hourly.weather_code[idx];
-        const isDay = forecast.hourly.is_day ? forecast.hourly.is_day[idx] : 1;
-        const pop = forecast.hourly.precipitation_probability ? forecast.hourly.precipitation_probability[idx] : 0;
-        const precip = forecast.hourly.precipitation ? forecast.hourly.precipitation[idx] : 0;
+        const temp = toRoundedOrNull(forecast.hourly.temperature_2m?.[idx]);
+        const code = toFiniteNumber(forecast.hourly.weather_code?.[idx]);
+        const isDay = forecast.hourly.is_day ? toFiniteNumber(forecast.hourly.is_day[idx]) : 1;
+        const pop = forecast.hourly.precipitation_probability ? toPercent(forecast.hourly.precipitation_probability[idx]) : 0;
+        const precip = forecast.hourly.precipitation ? (toFiniteNumber(forecast.hourly.precipitation[idx]) ?? 0) : 0;
         const info = getWeatherCodeInfo(code, isDay);
 
-        let timeLabel = hourPart;
+        let timeLabel = hourPart || '--:--';
         let dateBadgeText = '';
         if (isCurrent) {
           timeLabel = 'Jetzt';
           dateBadgeText = 'Heute';
         } else if (isMidnight) {
           const d = new Date(datePart + 'T12:00:00');
-          const weekday = d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
-          dateBadgeText = weekday;
+          if (!isNaN(d.getTime())) {
+            dateBadgeText = d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
+          }
         }
 
-        const dateBadgeHtml = `<span class="forecast-hourly-date-badge${dateBadgeText ? '' : ' is-empty'}" aria-hidden="${!dateBadgeText}">${dateBadgeText || '&nbsp;'}</span>`;
+        const dateBadgeHtml = `<span class="forecast-hourly-date-badge${dateBadgeText ? '' : ' is-empty'}" aria-hidden="${!dateBadgeText}">${escapeHtml(dateBadgeText) || '&nbsp;'}</span>`;
 
         let popHtml = '';
         if (pop > 0) {
@@ -997,11 +1028,11 @@
         hourlyItemsHtml += `
           <div class="forecast-hourly-item ${isCurrent ? 'is-current' : ''}">
             ${dateBadgeHtml}
-            <span class="forecast-hourly-time">${timeLabel}</span>
+            <span class="forecast-hourly-time">${escapeHtml(timeLabel)}</span>
             <div class="forecast-hourly-icon">
               <i class="fa-solid ${info.icon} ${info.cls}" title="${escapeHtml(info.label)}"></i>
             </div>
-            <span class="forecast-hourly-temp">${temp}°</span>
+            <span class="forecast-hourly-temp">${temp === null ? '--' : temp}°</span>
             ${popHtml}
           </div>
         `;
@@ -1014,51 +1045,56 @@
     const dailyTimes = daily.time || [];
     const maxTemps = daily.temperature_2m_max || [];
     const minTemps = daily.temperature_2m_min || [];
-    const weekMin = minTemps.length ? Math.min(...minTemps) : 0;
-    const weekMax = maxTemps.length ? Math.max(...maxTemps) : 1;
+    const weekMinVals = minTemps.map(v => toFiniteNumber(v)).filter(v => v !== null);
+    const weekMaxVals = maxTemps.map(v => toFiniteNumber(v)).filter(v => v !== null);
+    const weekMin = weekMinVals.length ? Math.min(...weekMinVals) : 0;
+    const weekMax = weekMaxVals.length ? Math.max(...weekMaxVals) : 1;
     const totalTempRange = (weekMax - weekMin) || 1;
 
     for (let dIdx = 0; dIdx < dailyTimes.length; dIdx++) {
-      const dayStr = dailyTimes[dIdx];
+      const dayStr = typeof dailyTimes[dIdx] === 'string' ? dailyTimes[dIdx] : '';
       const d = new Date(dayStr + 'T12:00:00');
+      const validDate = dayStr !== '' && !isNaN(d.getTime());
       const isToday = (dIdx === 0);
       const isTomorrow = (dIdx === 1);
-      const dayLabel = isToday ? 'Heute' : isTomorrow ? 'Morgen' : d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
-      const dateFormatted = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' });
+      const dayLabel = isToday ? 'Heute' : isTomorrow ? 'Morgen' : validDate ? d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' }) : '--';
+      const dateFormatted = validDate ? d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' }) : '--';
 
-      const code = daily.weather_code[dIdx];
+      const code = daily.weather_code ? toFiniteNumber(daily.weather_code[dIdx]) : null;
       const info = getWeatherCodeInfo(code, 1);
-      const maxT = Math.round(maxTemps[dIdx]);
-      const minT = Math.round(minTemps[dIdx]);
+      const maxT = toRoundedOrNull(maxTemps[dIdx]);
+      const minT = toRoundedOrNull(minTemps[dIdx]);
 
-      const pop = daily.precipitation_probability_max ? daily.precipitation_probability_max[dIdx] : 0;
-      const precipSum = daily.precipitation_sum ? daily.precipitation_sum[dIdx] : 0;
-      const windGust = daily.wind_gusts_10m_max ? Math.round(daily.wind_gusts_10m_max[dIdx]) : null;
+      const pop = daily.precipitation_probability_max ? toPercent(daily.precipitation_probability_max[dIdx]) : 0;
+      const precipSum = daily.precipitation_sum ? (toFiniteNumber(daily.precipitation_sum[dIdx]) ?? 0) : 0;
+      const windGust = daily.wind_gusts_10m_max ? toRoundedOrNull(daily.wind_gusts_10m_max[dIdx]) : null;
 
-      const sunriseStr = daily.sunrise && daily.sunrise[dIdx] ? daily.sunrise[dIdx].split('T')[1] : '';
-      const sunsetStr = daily.sunset && daily.sunset[dIdx] ? daily.sunset[dIdx].split('T')[1] : '';
+      const sunriseStr = daily.sunrise && daily.sunrise[dIdx] ? toTimeHHMM(String(daily.sunrise[dIdx]).split('T')[1]) : '';
+      const sunsetStr = daily.sunset && daily.sunset[dIdx] ? toTimeHHMM(String(daily.sunset[dIdx]).split('T')[1]) : '';
       const sunTooltip = (sunriseStr && sunsetStr) ? `Sonnenaufgang: ${sunriseStr} Uhr • Sonnenuntergang: ${sunsetStr} Uhr` : '';
 
       // Visual min-max bar range inside week spread
-      const barLeft = Math.max(0, ((minTemps[dIdx] - weekMin) / totalTempRange) * 100);
-      const barWidth = Math.max(10, ((maxTemps[dIdx] - minTemps[dIdx]) / totalTempRange) * 100);
+      const barMin = toFiniteNumber(minTemps[dIdx]) ?? weekMin;
+      const barMax = toFiniteNumber(maxTemps[dIdx]) ?? weekMax;
+      const barLeft = Math.max(0, ((barMin - weekMin) / totalTempRange) * 100);
+      const barWidth = Math.max(10, ((barMax - barMin) / totalTempRange) * 100);
 
       dailyCardsHtml += `
         <div class="forecast-daily-card ${isToday ? 'is-today' : ''}" ${sunTooltip ? `title="${escapeHtml(sunTooltip)}"` : ''}>
           <div class="forecast-daily-header">
-            <span class="forecast-daily-day">${dayLabel}</span>
-            <span class="forecast-daily-date">${dateFormatted}</span>
+            <span class="forecast-daily-day">${escapeHtml(dayLabel)}</span>
+            <span class="forecast-daily-date">${escapeHtml(dateFormatted)}</span>
           </div>
           <div class="forecast-daily-icon">
             <i class="fa-solid ${info.icon} ${info.cls}" title="${escapeHtml(info.label)}"></i>
           </div>
           <div class="forecast-daily-condition" title="${escapeHtml(info.label)}">${escapeHtml(info.label)}</div>
           <div class="forecast-daily-temp-row">
-            <span class="forecast-daily-temp-max" title="Tageshöchstwert">${maxT}°</span>
-            <span class="forecast-daily-temp-min" title="Tiefstwert">${minT}°</span>
+            <span class="forecast-daily-temp-max" title="Tageshöchstwert">${maxT === null ? '--' : maxT}°</span>
+            <span class="forecast-daily-temp-min" title="Tiefstwert">${minT === null ? '--' : minT}°</span>
           </div>
-          <div class="forecast-daily-temp-bar-bg" title="Tagesspanne: ${minT}°C bis ${maxT}°C (Wochentrend ${Math.round(weekMin)}° bis ${Math.round(weekMax)}°C)">
-            <div class="forecast-daily-temp-bar-fill" style="left: ${barLeft.toFixed(1)}%; width: ${barWidth.toFixed(1)}%;"></div>
+          <div class="forecast-daily-temp-bar-bg" title="Tagesspanne: ${minT === null ? '--' : minT}°C bis ${maxT === null ? '--' : maxT}°C (Wochentrend ${Math.round(weekMin)}° bis ${Math.round(weekMax)}°C)">
+            <div class="forecast-daily-temp-bar-fill" data-left="${barLeft.toFixed(1)}" data-width="${barWidth.toFixed(1)}"></div>
           </div>
           <div class="forecast-daily-metrics">
             <div class="forecast-daily-metric-item pop ${pop === 0 ? 'zero' : ''}" title="Niederschlag: ${pop}% (${formatGermanNumber(precipSum, 1)} mm)">
@@ -1100,7 +1136,7 @@
         </div>
       </div>
 
-      <div class="forecast-block-header" style="margin-top: 1.5rem;">
+      <div class="forecast-block-header forecast-block-header--spaced">
         <div class="forecast-block-title">
           <i class="fa-regular fa-calendar-days"></i>
           <span>7-Tage-Wettertrend</span>
@@ -1117,6 +1153,12 @@
         <span class="forecast-status-tag">• Status: ${escapeHtml(statusText)}</span>
       </div>
     `;
+
+    // Apply temp-bar positions via CSSOM (style attributes are blocked by the CSP)
+    container.querySelectorAll('.forecast-daily-temp-bar-fill').forEach(fill => {
+      fill.style.left = `${fill.dataset.left}%`;
+      fill.style.width = `${fill.dataset.width}%`;
+    });
 
     // 4. Attach Hourly Scroll Controls
     const strip = document.getElementById('forecast-hourly-strip');

@@ -27,18 +27,7 @@
   <link rel="preload" href="../fonts/Ubuntu-Bold.woff2" as="font" type="font/woff2" crossorigin>
 
   <!-- Instant Theme Initializer (prevents FOUC) -->
-  <script>
-    (function(){
-      const t = localStorage.getItem('wk_theme');
-      if (t === 'light' || t === 'dark') {
-        document.documentElement.setAttribute('data-theme', t);
-      } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-        document.documentElement.setAttribute('data-theme', 'light');
-      } else {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      }
-    })();
-  </script>
+  <script src="../theme-init.js?v=1"></script>
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:title" content="Impressum &amp; Datenschutz – Wetter Hanau (Kesselstadt)">
@@ -103,7 +92,7 @@
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="apple-touch-icon" href="../images/weather-icon.png">
   <link rel="stylesheet" href="../fontawesome/all.min.css">
-  <link rel="stylesheet" href="../style.css?v=2.7">
+  <link rel="stylesheet" href="../style.css?v=2.8">
 </head>
 <body>
   <div class="container">
@@ -163,7 +152,7 @@
 
             <h3 class="section-h3">Kontakt</h3>
             <p>
-              <strong>Telefon:</strong> +49 1579 2516692 <small style="color:var(--text-muted);">(nur für dringende rechtliche Belange)</small><br>
+              <strong>Telefon:</strong> +49 1579 2516692 <small class="text-muted">(nur für dringende rechtliche Belange)</small><br>
               <strong>Telefax:</strong> +49 6181 254505<br>
               <strong>E-Mail:</strong> <a href="mailto:admin@42bit.email">admin@42bit.email</a><br>
               <strong>Signal:</strong> nichu.42
@@ -192,7 +181,7 @@
           </div>
         </section>
 
-        <hr style="border:0; border-top:1px solid var(--border-color); margin: 2rem 0;">
+        <hr class="content-divider">
 
         <!-- Datenschutzerklärung Section -->
         <section class="content-section">
@@ -213,7 +202,7 @@
             Die Datenverarbeitung auf dieser Website erfolgt durch den Websitebetreiber (siehe Impressum oben).</p>
           </div>
 
-          <h2 class="section-h2" style="margin-top: 1.75rem;"><i class="fa-solid fa-server"></i> 2. Hosting &amp; Content Delivery Network (CDN)</h2>
+          <h2 class="section-h2 section-h2--spaced"><i class="fa-solid fa-server"></i> 2. Hosting &amp; Content Delivery Network (CDN)</h2>
           <div class="text-prose">
             <h3 class="section-h3">Bunny.net CDN &amp; Storage</h3>
             <p>
@@ -224,7 +213,7 @@
             </p>
           </div>
 
-          <h2 class="section-h2" style="margin-top: 1.75rem;"><i class="fa-solid fa-shield-halved"></i> 3. Datenschutz-Architektur &amp; Externe Schnittstellen</h2>
+          <h2 class="section-h2 section-h2--spaced"><i class="fa-solid fa-shield-halved"></i> 3. Datenschutz-Architektur &amp; Externe Schnittstellen</h2>
           <div class="text-prose">
             <h3 class="section-h3">Keine Weitergabe Ihrer IP-Adresse an Drittanbieter (Edge-Proxying)</h3>
             <p>
@@ -250,7 +239,7 @@
             </p>
           </div>
 
-          <h2 class="section-h2" style="margin-top: 1.75rem;"><i class="fa-solid fa-book-bookmark"></i> 4. Quellen-, Lizenz- &amp; Urheberrechtshinweise (Attribution)</h2>
+          <h2 class="section-h2 section-h2--spaced"><i class="fa-solid fa-book-bookmark"></i> 4. Quellen-, Lizenz- &amp; Urheberrechtshinweise (Attribution)</h2>
           <div class="text-prose">
             <p>
               Die auf dieser Website aufbereiteten Daten, Modelle und Programmbibliotheken basieren auf frei zugänglichen Quellen und Open-Data-Lizenzen:
@@ -264,7 +253,7 @@
             </ul>
           </div>
 
-          <h2 class="section-h2" style="margin-top: 1.75rem;"><i class="fa-solid fa-user-shield"></i> 5. Ihre Rechte</h2>
+          <h2 class="section-h2 section-h2--spaced"><i class="fa-solid fa-user-shield"></i> 5. Ihre Rechte</h2>
           <div class="text-prose">
             <p>
               Sie haben jederzeit das Recht, unentgeltlich Auskunft über Herkunft, Empfänger und Zweck Ihrer gespeicherten personenbezogenen Daten zu erhalten (Art. 15 DSGVO). Sie haben außerdem ein Recht auf Berichtigung (Art. 16 DSGVO), Löschung (Art. 17 DSGVO), Einschränkung der Verarbeitung (Art. 18 DSGVO) sowie ein Widerspruchsrecht gegen die Verarbeitung (Art. 21 DSGVO).
